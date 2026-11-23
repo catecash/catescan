@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createApp } from './server.mjs';
 
 const genesis = '6b9c4d783359202111571c123309b2c0511d1bf9036f74dee4921f04e1f0a9cf';
@@ -88,4 +91,28 @@ test('preserves large address balances as exact decimal strings', async () => {
     assert.equal(data.balance, '9007199254740993');
     assert.equal(data.unit, 'catemoto');
   } finally { await new Promise(resolve => server.close(resolve)); }
+});
+
+test('uses the current RPC cookie after node credential rotation', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'catescan-cookie-'));
+  const cookieFile = join(dir, '.cookie');
+  const authorizations = [];
+  const fetchImpl = async (_url, init) => {
+    authorizations.push(init.headers.authorization);
+    const { method, params } = JSON.parse(init.body);
+    return { ok: true, text: async () => JSON.stringify({ result: chain(method, params), error: null }) };
+  };
+  await writeFile(cookieFile, 'user:first\n');
+  const server = createApp({ fetchImpl, rpcCookieFile: cookieFile });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const base = 'http://127.0.0.1:' + server.address().port;
+    assert.equal((await fetch(base + '/api/status')).status, 200);
+    await writeFile(cookieFile, 'user:second\n');
+    assert.equal((await fetch(base + '/api/blocks')).status, 200);
+    assert.equal(authorizations.at(-1), 'Basic ' + Buffer.from('user:second').toString('base64'));
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+    await rm(dir, { recursive: true, force: true });
+  }
 });

@@ -24,16 +24,25 @@ export function createApp(options = {}) {
   const rpcUrl = options.rpcUrl ?? process.env.CATESCAN_RPC_URL ?? 'http://127.0.0.1:34342/';
   const rpcUser = options.rpcUser ?? process.env.CATESCAN_RPC_USER;
   const rpcPassword = options.rpcPassword ?? process.env.CATESCAN_RPC_PASSWORD;
+  const rpcCookieFile = options.rpcCookieFile ?? process.env.CATESCAN_RPC_COOKIE_FILE;
   const expectedChain = options.expectedChain ?? process.env.CATESCAN_EXPECTED_CHAIN ?? 'catecash-devnet';
   const expectedGenesis = (options.expectedGenesis ?? process.env.CATESCAN_EXPECTED_GENESIS ?? DEVNET_GENESIS).toLowerCase();
-  const nodeSource = options.nodeSource ?? 'Local Zebra';
+  const nodeSource = options.nodeSource ?? process.env.CATESCAN_NODE_SOURCE ?? 'Local Zebra';
   const fetchImpl = options.fetchImpl ?? fetch;
   let verifiedUntil = 0;
   let latestInfo = null;
 
   async function rpc(method, params = []) {
     const headers = { 'content-type': 'application/json' };
-    if (rpcUser || rpcPassword) headers.authorization = 'Basic ' + Buffer.from((rpcUser ?? '') + ':' + (rpcPassword ?? '')).toString('base64');
+    if (rpcCookieFile) {
+      let cookie;
+      try { cookie = (await readFile(rpcCookieFile, 'utf8')).trim(); }
+      catch { throw new ApiError(503, 'Catecash node RPC credentials are unavailable.'); }
+      if (!/^[^:\s]+:.+$/.test(cookie)) throw new ApiError(503, 'Catecash node RPC credentials are invalid.');
+      headers.authorization = 'Basic ' + Buffer.from(cookie).toString('base64');
+    } else if (rpcUser || rpcPassword) {
+      headers.authorization = 'Basic ' + Buffer.from((rpcUser ?? '') + ':' + (rpcPassword ?? '')).toString('base64');
+    }
     let response;
     try {
       response = await fetchImpl(rpcUrl, {

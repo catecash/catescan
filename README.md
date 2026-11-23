@@ -26,10 +26,14 @@ This command uses `~/.ssh/catecash_devnet_ed25519` to establish a loopback-only 
 | `HOST` | `127.0.0.1` | Web server bind address |
 | `CATESCAN_RPC_URL` | `http://127.0.0.1:34342/` | Catecash Zebra RPC URL |
 | `CATESCAN_RPC_USER` / `CATESCAN_RPC_PASSWORD` | unset | HTTP Basic credentials if your RPC proxy requires them |
+| `CATESCAN_RPC_COOKIE_FILE` | unset | Read Zebra's current RPC cookie for each request (takes precedence over user/password) |
+| `CATESCAN_NODE_SOURCE` | `Local Zebra` | Node label shown in the explorer |
 | `CATESCAN_EXPECTED_CHAIN` | `catecash-devnet` | Exact `getblockchaininfo.chain` value |
 | `CATESCAN_EXPECTED_GENESIS` | devnet genesis | Exact hash returned by `getblockhash(0)` |
 
 For a future public testnet or mainnet, set the expected chain and genesis to the **published, independently verified** values for that network. Keep the node RPC on loopback or a private network, and put the web server behind TLS and a reverse proxy.
+
+The hosted `testnet.scan.catecash.com` preview currently reads the isolated `catecash-devnet` chain. No separate public Catecash testnet has been launched; the explorer labels the chain as devnet until that changes. See [deployment notes](deploy/README.md).
 
 ## Current scope
 
