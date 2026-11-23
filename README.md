@@ -2,7 +2,7 @@
 
 Explore Catecash blocks, transactions, and public chain activity.
 
-CateScan is an early explorer for the **local Catecash devnet**. It reads the Catecash Zebra JSON-RPC interface and verifies both the reported chain name and genesis hash before serving chain data. It does not imply that Catecash mainnet is live.
+CateScan is an early explorer for the **Catecash devnet**. It reads the Catecash Zebra JSON-RPC interface and verifies both the reported chain name and genesis hash before serving chain data. It does not imply that Catecash mainnet is live.
 
 ## Run locally
 
@@ -11,6 +11,14 @@ Requires Node.js 20 or newer and a running Catecash Zebra devnet node with RPC e
     npm start
 
 Open http://127.0.0.1:3000. The page explains the connection state when the node is offline.
+
+### Connect to catecash-devnet-1
+
+For the existing Hetzner devnet at `157.90.173.220`, run:
+
+    npm run start:hetzner-devnet
+
+This command uses `~/.ssh/catecash_devnet_ed25519` to establish a loopback-only SSH tunnel to the remote Zebra RPC. It reads the remote RPC cookie into process memory, verifies the Catecash devnet chain and genesis through the normal API, and serves the explorer at http://127.0.0.1:3000. It requires SSH access to `root@157.90.173.220`. Stop it with Ctrl-C. The standalone `npm start` command still uses a local node at port 34342.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |

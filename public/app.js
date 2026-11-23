@@ -66,7 +66,7 @@ async function loadStatus() {
     headerStatus.innerHTML = '<span class="status-dot"></span><span>Node connected</span>';
     heroHeight.textContent = number(status.height);
     heroChain.textContent = status.chain;
-    heroNode.textContent = 'Connected';
+    heroNode.textContent = status.source || 'Connected';
   } catch (error) {
     status = null;
     headerStatus.className = 'header-status offline';
@@ -167,7 +167,7 @@ function renderAbout() {
   view.innerHTML = section('ABOUT CATECASH', 'Reading the chain', 'CateScan is an early read-only explorer for the local Catecash devnet.') +
     '<div class="about-copy"><h3>What you can see</h3><p>Block heights, hashes, timestamps, transaction IDs, and transparent address activity are public chain data. CateScan reads these directly from a verified Catecash Zebra node.</p>' +
     '<h3>What stays private</h3><p>Shielded senders, recipients, amounts, and memos cannot be recovered from a public explorer. CateScan shows counts of shielded actions without claiming to know their private details.</p>' +
-    '<h3>Development status</h3><p>Catecash is still in development. This explorer defaults to a local devnet and requires the expected chain name and genesis hash. A public testnet and mainnet need their own independently verified identity and node infrastructure.</p>' +
+    '<h3>Development status</h3><p>Catecash is still in development. This explorer is configured for the Catecash devnet and requires the expected chain name and genesis hash. A public testnet and mainnet need their own independently verified identity and node infrastructure.</p>' +
     '<p><a class="link" href="https://github.com/catecash/catescan">View CateScan source</a></p></div>';
 }
 async function render() {

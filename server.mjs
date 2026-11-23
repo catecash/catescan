@@ -26,6 +26,7 @@ export function createApp(options = {}) {
   const rpcPassword = options.rpcPassword ?? process.env.CATESCAN_RPC_PASSWORD;
   const expectedChain = options.expectedChain ?? process.env.CATESCAN_EXPECTED_CHAIN ?? 'catecash-devnet';
   const expectedGenesis = (options.expectedGenesis ?? process.env.CATESCAN_EXPECTED_GENESIS ?? DEVNET_GENESIS).toLowerCase();
+  const nodeSource = options.nodeSource ?? 'Local Zebra';
   const fetchImpl = options.fetchImpl ?? fetch;
   let verifiedUntil = 0;
   let latestInfo = null;
@@ -86,7 +87,7 @@ export function createApp(options = {}) {
   async function route(path, query) {
     if (path === '/api/status') {
       const info = await verifyNode();
-      return { connected: true, chain: info.chain, height: info.blocks, headers: info.headers, bestBlockHash: info.bestblockhash, verificationProgress: info.verificationprogress };
+      return { connected: true, chain: info.chain, source: nodeSource, height: info.blocks, headers: info.headers, bestBlockHash: info.bestblockhash, verificationProgress: info.verificationprogress };
     }
     await verifyNode();
     if (path === '/api/blocks') {
