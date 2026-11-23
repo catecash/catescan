@@ -154,8 +154,8 @@ async function renderAddress(id, version) {
   let html = section('TRANSPARENT ADDRESS', 'Address', 'Public transparent address activity. Shielded addresses are not searchable.');
   html += details([
     ['Address', '<span class="mono">' + esc(result.address) + '</span>'],
-    ['Balance', esc(number(result.balance)) + ' zatoshi'],
-    ['Total received', esc(number(result.received)) + ' zatoshi'],
+    ['Balance', esc(number(result.balance)) + ' catemoto'],
+    ['Total received', esc(number(result.received)) + ' catemoto'],
     ['Activity window', 'Blocks ' + esc(number(result.range.start)) + '–' + esc(number(result.range.end))],
   ]);
   html += '<div class="detail-list"><h3>Recent transaction IDs</h3>' +
@@ -167,6 +167,7 @@ function renderAbout() {
   view.innerHTML = section('ABOUT CATECASH', 'Reading the chain', 'CateScan is an early read-only explorer for the local Catecash devnet.') +
     '<div class="about-copy"><h3>What you can see</h3><p>Block heights, hashes, timestamps, transaction IDs, and transparent address activity are public chain data. CateScan reads these directly from a verified Catecash Zebra node.</p>' +
     '<h3>What stays private</h3><p>Shielded senders, recipients, amounts, and memos cannot be recovered from a public explorer. CateScan shows counts of shielded actions without claiming to know their private details.</p>' +
+    '<h3>Units</h3><p>One CATE contains 100,000,000 catemoto. Catemoto is the smallest on-chain unit.</p>' +
     '<h3>Development status</h3><p>Catecash is still in development. This explorer is configured for the Catecash devnet and requires the expected chain name and genesis hash. A public testnet and mainnet need their own independently verified identity and node infrastructure.</p>' +
     '<p><a class="link" href="https://github.com/catecash/catescan">View CateScan source</a></p></div>';
 }

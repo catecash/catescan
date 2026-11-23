@@ -84,6 +84,8 @@ test('preserves large address balances as exact decimal strings', async () => {
   try {
     const response = await fetch('http://127.0.0.1:' + server.address().port + '/api/address/' + address);
     assert.equal(response.status, 200);
-    assert.equal((await response.json()).balance, '9007199254740993');
+    const data = await response.json();
+    assert.equal(data.balance, '9007199254740993');
+    assert.equal(data.unit, 'catemoto');
   } finally { await new Promise(resolve => server.close(resolve)); }
 });

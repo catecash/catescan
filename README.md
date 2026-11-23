@@ -38,6 +38,8 @@ For a future public testnet or mainnet, set the expected chain and genesis to th
 - Transparent address balance and recent transaction IDs, using Zebra's address RPCs.
 - Public shielded action counts. Shielded senders, recipients, amounts, and memos are not public chain data.
 
+The explorer displays atomic Catecash amounts as **catemoto**: 1 CATE = 100,000,000 catemoto. Zebra's inherited RPC and code still use Zcash-derived names for the same integer base unit; CateScan does not rescale the values.
+
 Catecash address formats are still being finalized. The address view lets the validator check a supplied transparent address and never assumes that a Zcash address is a Catecash address. This is a read-only explorer; it does not accept viewing keys or broadcast transactions.
 
 ## Development

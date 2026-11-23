@@ -47,7 +47,7 @@ export function createApp(options = {}) {
     if (!response.ok) throw new ApiError(503, 'Catecash node returned HTTP ' + response.status + '.');
     let body;
     try {
-      // JSON.parse rounds large zatoshi integers. Preserve address balances as
+      // JSON.parse rounds large atomic-unit integers. Preserve address balances as
       // decimal strings before parsing the node response.
       const raw = await response.text();
       body = JSON.parse(raw.replace(/"(balance|received)"\s*:\s*(\d+)/g, '"$1":"$2"'));
@@ -132,7 +132,7 @@ export function createApp(options = {}) {
         rpc('getaddressbalance', [{ addresses: [address] }]),
         rpc('getaddresstxids', [{ addresses: [address], start, end }]),
       ]);
-      return { address, balance: balance.balance, received: balance.received, txids: txids.slice(-30).reverse(), range: { start, end }, hasEarlierHistory: start > 0 };
+      return { address, unit: 'catemoto', balance: balance.balance, received: balance.received, txids: txids.slice(-30).reverse(), range: { start, end }, hasEarlierHistory: start > 0 };
     }
     throw new ApiError(404, 'Page not found.');
   }
