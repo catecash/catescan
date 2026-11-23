@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#153a26">
+  <meta name="description" content="Explore Catecash blocks, transactions, and public chain activity.">
+  <title>CateScan · Catecash Block Explorer</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="network-bar"><span class="network-spark">✦</span> CATECASH DEVNET EXPLORER <span class="network-spark">✦</span></div>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="#/" aria-label="CateScan home"><span class="brand-mark">C<span>✦</span></span><span>CateScan</span></a>
+      <nav aria-label="Main navigation">
+        <a href="#/">Explorer</a>
+        <a href="#/about">About the chain</a>
+      </nav>
+      <div class="header-status" id="header-status"><span class="status-dot"></span><span>Checking node</span></div>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero">
+      <div class="shell hero-grid">
+        <div>
+          <p class="eyebrow"><span>✦</span> AN OPEN WINDOW ON CATECASH</p>
+          <h1>Follow the chain.<br><em>Keep your privacy.</em></h1>
+          <p class="hero-deck">Explore Catecash blocks, transactions, and public chain activity. Shielded details stay shielded.</p>
+          <form class="search" id="search-form" role="search">
+            <label for="search-input">Search the chain</label>
+            <div class="search-field">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.7" cy="10.7" r="6.7"/><path d="m16 16 5 5"/></svg>
+              <input id="search-input" name="q" autocomplete="off" spellcheck="false" placeholder="Block height, hash, transaction ID, or transparent address">
+              <button type="submit">Search</button>
+            </div>
+            <p class="search-hint" id="search-hint">Search uses public chain data only.</p>
+          </form>
+        </div>
+        <div class="hero-aside" aria-label="Network snapshot">
+          <div class="aside-top"><span>NETWORK SNAPSHOT</span><span class="aside-glyph">✳</span></div>
+          <div class="aside-number" id="hero-height">—</div>
+          <div class="aside-label">latest block height</div>
+          <div class="aside-line"></div>
+          <div class="aside-pair"><span>Chain</span><strong id="hero-chain">Catecash devnet</strong></div>
+          <div class="aside-pair"><span>Node</span><strong id="hero-node">Checking</strong></div>
+          <div class="aside-note">Live data from a verified Catecash node.</div>
+        </div>
+      </div>
+    </section>
+    <section class="content shell">
+      <div id="view" aria-live="polite"><div class="loading">Loading explorer…</div></div>
+    </section>
+    <section class="privacy-band">
+      <div class="shell privacy-inner">
+        <div class="privacy-icon" aria-hidden="true">✦</div>
+        <div><h2>Built for a private chain.</h2><p>Blocks and transaction IDs are public. Shielded senders, recipients, amounts, and memos are not.</p></div>
+        <a href="#/about">How to read CateScan</a>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer"><div class="shell footer-inner"><span class="footer-brand">CateScan <span>✦</span> Catecash</span><span>Local devnet preview · Chain data is read-only</span><a href="https://github.com/catecash/catescan" rel="noopener noreferrer">Source code</a></div></footer>
+</body>
+</html>

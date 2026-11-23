@@ -1,0 +1,89 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createApp } from './server.mjs';
+
+const genesis = '6b9c4d783359202111571c123309b2c0511d1bf9036f74dee4921f04e1f0a9cf';
+const txid = 'a'.repeat(64);
+const blockhash = 'b'.repeat(64);
+
+async function withServer(resolver, run) {
+  const calls = [];
+  const fetchImpl = async (_url, init) => {
+    const request = JSON.parse(init.body);
+    calls.push(request);
+    const result = resolver(request.method, request.params);
+    return { ok: true, text: async () => JSON.stringify({ result, error: null }) };
+  };
+  const server = createApp({ fetchImpl });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  try { await run('http://127.0.0.1:' + server.address().port, calls); }
+  finally { await new Promise(resolve => server.close(resolve)); }
+}
+
+function chain(method, params) {
+  if (method === 'getblockchaininfo') return { chain: 'catecash-devnet', blocks: 2, headers: 2, bestblockhash: blockhash };
+  if (method === 'getblockhash') return genesis;
+  if (method === 'getblock') return { hash: blockhash, height: Number(params[0]), time: 1800000000, tx: [txid], nTx: 1, confirmations: 1 };
+  if (method === 'getrawtransaction') return { txid, blockhash, vin: [], vout: [], orchard: { actions: [{}, {}] } };
+  throw Error('Unexpected RPC: ' + method);
+}
+
+test('serves latest blocks from a verified Catecash node', async () => {
+  await withServer(chain, async (base, calls) => {
+    const response = await fetch(base + '/api/blocks');
+    assert.equal(response.status, 200);
+    const data = await response.json();
+    assert.deepEqual(data.blocks.map(block => block.height), [2, 1, 0]);
+    assert.equal(data.blocks[0].txCount, 1);
+    assert.ok(calls.some(call => call.method === 'getblockhash' && call.params[0] === 0));
+  });
+});
+
+test('rejects a node on the wrong chain before reading blocks', async () => {
+  await withServer((method, params) => method === 'getblockchaininfo' ? { chain: 'main', blocks: 2 } : chain(method, params), async (base, calls) => {
+    const response = await fetch(base + '/api/blocks');
+    assert.equal(response.status, 409);
+    assert.match((await response.json()).error, /not the configured Catecash network/);
+    assert.ok(!calls.some(call => call.method === 'getblock'));
+  });
+});
+
+test('exposes only bounded read-only explorer routes', async () => {
+  await withServer(chain, async base => {
+    assert.equal((await fetch(base + '/api/tx/' + txid)).status, 200);
+    assert.equal((await fetch(base + '/api/tx/not-a-hash')).status, 400);
+    assert.equal((await fetch(base + '/api/blocks?page=-1')).status, 400);
+    assert.equal((await fetch(base + '/api/sendrawtransaction')).status, 404);
+    assert.equal((await fetch(base + '/api/blocks', { method: 'POST' })).status, 405);
+  });
+});
+
+test('serves the explorer shell and blocks path traversal', async () => {
+  await withServer(chain, async base => {
+    const page = await fetch(base + '/');
+    assert.equal(page.status, 200);
+    assert.match(await page.text(), /CateScan/);
+    assert.equal((await fetch(base + '/README.md')).status, 404);
+  });
+});
+
+test('preserves large address balances as exact decimal strings', async () => {
+  const address = 'yPeC241BhV8S3oRB58xPobSFzJXkhYxwhKK';
+  const fetchImpl = async (_url, init) => {
+    const { method } = JSON.parse(init.body);
+    const result = method === 'getblockchaininfo' ? { chain: 'catecash-devnet', blocks: 1 } :
+      method === 'getblockhash' ? genesis :
+      method === 'getaddressbalance' ? { balance: 9007199254740993, received: 9007199254740993 } : [];
+    const raw = method === 'getaddressbalance'
+      ? '{"result":{"balance":9007199254740993,"received":9007199254740993},"error":null}'
+      : JSON.stringify({ result, error: null });
+    return { ok: true, text: async () => raw };
+  };
+  const server = createApp({ fetchImpl });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const response = await fetch('http://127.0.0.1:' + server.address().port + '/api/address/' + address);
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).balance, '9007199254740993');
+  } finally { await new Promise(resolve => server.close(resolve)); }
+});
