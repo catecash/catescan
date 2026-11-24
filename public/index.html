@@ -7,12 +7,12 @@
   <meta name="description" content="Explore Catecash blocks, transactions, and public chain activity.">
   <title>CateScan · Catecash Block Explorer</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/styles.css">
-  <script src="/app.js" defer></script>
+  <link rel="stylesheet" href="/styles.css?v=network-metrics-1">
+  <script src="/app.js?v=network-metrics-1" defer></script>
 </head>
-<body>
+<body data-network="__CATESCAN_NETWORK__">
   <a class="skip" href="#main">Skip to content</a>
-  <div class="network-bar"><span class="network-spark">✦</span> CATECASH DEVNET EXPLORER <span class="network-spark">✦</span></div>
+  <div class="network-bar"><span class="network-spark">✦</span> CATECASH __CATESCAN_NETWORK_UPPER__ EXPLORER <span class="network-spark">✦</span></div>
   <header class="site-header">
     <div class="shell header-inner">
       <a class="brand" href="#/" aria-label="CateScan home"><span class="brand-mark">C<span>✦</span></span><span>CateScan</span></a>
@@ -45,7 +45,11 @@
           <div class="aside-number" id="hero-height">—</div>
           <div class="aside-label">latest block height</div>
           <div class="aside-line"></div>
-          <div class="aside-pair"><span>Chain</span><strong id="hero-chain">Catecash devnet</strong></div>
+          <div class="aside-pair"><span>Network hash rate</span><strong id="hero-hash-rate">—</strong></div>
+          <div class="aside-pair"><span>Latest difficulty</span><strong id="hero-difficulty">—</strong></div>
+          <div class="aside-estimate">Hash rate is estimated from recent blocks (Sol/s).</div>
+          <div class="aside-line aside-line-secondary"></div>
+          <div class="aside-pair"><span>Chain</span><strong id="hero-chain">Catecash __CATESCAN_NETWORK__</strong></div>
           <div class="aside-pair"><span>Node</span><strong id="hero-node">Checking</strong></div>
           <div class="aside-note">Live data from a verified Catecash node.</div>
         </div>
@@ -62,6 +66,6 @@
       </div>
     </section>
   </main>
-  <footer class="site-footer"><div class="shell footer-inner"><span class="footer-brand">CateScan <span>✦</span> Catecash</span><span>Catecash devnet preview · Chain data is read-only</span><a href="https://github.com/catecash/catescan" rel="noopener noreferrer">Source code</a></div></footer>
+  <footer class="site-footer"><div class="shell footer-inner"><span class="footer-brand">CateScan <span>✦</span> Catecash</span><span>Catecash __CATESCAN_NETWORK__ preview · Chain data is read-only</span><a href="https://github.com/catecash/catescan" rel="noopener noreferrer">Source code</a></div></footer>
 </body>
 </html>

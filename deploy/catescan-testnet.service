@@ -1,0 +1,28 @@
+[Unit]
+Description=CateScan Catecash testnet explorer
+After=network-online.target catescan-testnet-tunnel.service
+Wants=network-online.target
+Requires=catescan-testnet-tunnel.service
+
+[Service]
+Type=simple
+User=catescan
+Group=catescan
+WorkingDirectory=/opt/catescan
+Environment=HOST=127.0.0.1
+Environment=PORT=3000
+Environment=CATESCAN_RPC_URL=http://127.0.0.1:34352/
+Environment=CATESCAN_EXPECTED_CHAIN=catecash-testnet
+Environment=CATESCAN_EXPECTED_GENESIS=15999c77e978a180c2f3fe2ec8478f8123e5c923f20bedaaf1b156fc38c4dda2
+Environment=CATESCAN_NODE_SOURCE=catecash-testnet-2
+ExecStart=/opt/node-v24/bin/node /opt/catescan/server.mjs
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

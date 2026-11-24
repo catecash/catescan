@@ -1,14 +1,34 @@
 const view = document.getElementById('view');
 const headerStatus = document.getElementById('header-status');
 const heroHeight = document.getElementById('hero-height');
+const heroHashRate = document.getElementById('hero-hash-rate');
+const heroDifficulty = document.getElementById('hero-difficulty');
 const heroChain = document.getElementById('hero-chain');
 const heroNode = document.getElementById('hero-node');
 const searchForm = document.getElementById('search-form');
 const searchInput = document.getElementById('search-input');
 const searchHint = document.getElementById('search-hint');
 const hashPattern = /^[a-fA-F0-9]{64}$/;
+const pageSizes = [10, 25, 50, 100];
+const pageSizeCookie = 'catescan_page_size=';
+const blockTargetSeconds = 25;
+const networkLabel = document.body.dataset.network || 'network';
 let status = null;
+let latestBlockTime = null;
+let renderedTip = null;
 let routeVersion = 0;
+let polling = false;
+const pollIntervalMs = 5000;
+
+function savedPageSize() {
+  const entry = document.cookie.split(';').map(part => part.trim()).find(part => part.startsWith(pageSizeCookie));
+  const size = Number(entry?.slice(pageSizeCookie.length));
+  return pageSizes.includes(size) ? size : 10;
+}
+function savePageSize(size) {
+  document.cookie = pageSizeCookie + size + '; Max-Age=31536000; Path=/; SameSite=Lax' +
+    (location.protocol === 'https:' ? '; Secure' : '');
+}
 
 function esc(value) {
   return String(value ?? '—').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -20,6 +40,26 @@ function compact(value, size = 18) {
 function number(value) {
   if (typeof value === 'string' && /^-?\d+$/.test(value)) return BigInt(value).toLocaleString();
   return Number.isFinite(Number(value)) ? Number(value).toLocaleString() : '—';
+}
+function difficulty(value) {
+  const amount = Number(value);
+  return value == null || !Number.isFinite(amount) ? '—' : amount.toLocaleString(undefined, { maximumSignificantDigits: 5 });
+}
+function hashRate(value) {
+  const amount = Number(value);
+  if (value == null || !Number.isFinite(amount) || amount < 0) return '—';
+  const units = [[1e12, 'TSol/s'], [1e9, 'GSol/s'], [1e6, 'MSol/s'], [1e3, 'kSol/s']];
+  const unit = units.find(([threshold]) => amount >= threshold);
+  return unit ? (amount / unit[0]).toLocaleString(undefined, { maximumSignificantDigits: 3 }) + ' ' + unit[1]
+    : number(amount) + ' Sol/s';
+}
+function cate(value) {
+  if (!/^\d+$/.test(String(value ?? ''))) return '—';
+  const amount = BigInt(value);
+  const whole = amount / 100000000n;
+  const fraction = amount % 100000000n;
+  const decimal = fraction.toString().padStart(8, '0').replace(/0+$/, '');
+  return whole.toLocaleString() + (decimal ? '.' + decimal : '');
 }
 function date(value) {
   if (!Number.isFinite(Number(value))) return '—';
@@ -62,18 +102,45 @@ async function api(path) {
 async function loadStatus() {
   try {
     status = await api('/api/status');
+    latestBlockTime = Number.isFinite(Number(status.latestBlockTime)) && Number(status.latestBlockTime) > 0
+      ? Number(status.latestBlockTime) : null;
     headerStatus.className = 'header-status online';
     headerStatus.innerHTML = '<span class="status-dot"></span><span>Node connected</span>';
     heroHeight.textContent = number(status.height);
+    heroHashRate.textContent = hashRate(status.networkSolps);
+    heroDifficulty.textContent = difficulty(status.difficulty);
     heroChain.textContent = status.chain;
     heroNode.textContent = status.source || 'Connected';
   } catch (error) {
     status = null;
+    latestBlockTime = null;
     headerStatus.className = 'header-status offline';
     headerStatus.innerHTML = '<span class="status-dot"></span><span>Node unavailable</span>';
     heroHeight.textContent = '—';
-    heroChain.textContent = 'Catecash devnet';
+    heroHashRate.textContent = '—';
+    heroDifficulty.textContent = '—';
+    heroChain.textContent = 'Catecash ' + networkLabel;
     heroNode.textContent = error.status === 409 ? 'Wrong network' : 'Offline';
+  }
+  updateBlockCountdown();
+}
+function formatDuration(seconds) {
+  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+}
+function updateBlockCountdown() {
+  const indicator = document.getElementById('block-countdown');
+  if (!indicator) return;
+  indicator.classList.remove('delayed');
+  if (latestBlockTime === null) {
+    indicator.textContent = 'Next block · waiting for node';
+    return;
+  }
+  const remaining = Math.ceil(latestBlockTime + blockTargetSeconds - Date.now() / 1000);
+  if (remaining > 0) {
+    indicator.textContent = 'Next block · T- ' + formatDuration(Math.min(remaining, blockTargetSeconds));
+  } else {
+    indicator.classList.add('delayed');
+    indicator.textContent = 'Next block · T+ ' + formatDuration(-remaining);
   }
 }
 function facts(items) {
@@ -82,29 +149,39 @@ function facts(items) {
 function details(rows) {
   return '<div class="detail-card"><dl class="detail-grid">' + rows.map(([label, value]) => '<dt>' + esc(label) + '</dt><dd>' + value + '</dd>').join('') + '</dl></div>';
 }
-async function renderHome(page, version) {
-  const data = await api('/api/blocks?page=' + page);
+async function renderHome(page, pageSize, version) {
+  const data = await api('/api/blocks?page=' + page + '&size=' + pageSize);
   if (version !== routeVersion) return;
-  const action = '<button class="text-button" id="refresh-button">Refresh blocks</button>';
-  let html = section('LIVE CHAIN DATA', 'Latest blocks', 'The most recent blocks reported by the verified Catecash devnet node.', action);
+  renderedTip = data.tip;
+  const action = '<div class="section-actions"><span class="block-countdown" id="block-countdown" title="25-second block target"></span><label for="page-size">Blocks per page</label><select id="page-size">' +
+    pageSizes.map(size => '<option value="' + size + '"' + (size === pageSize ? ' selected' : '') + '>' + size + '</option>').join('') +
+    '</select></div>';
+  let html = section('LIVE CHAIN DATA', 'Latest blocks', 'The most recent blocks reported by the verified Catecash ' + networkLabel + ' node.', action);
   if (!data.blocks.length) {
     html += empty('No blocks yet', 'The node has not reported any blocks.');
   } else {
-    html += '<div class="panel"><div class="table-wrap"><table class="data-table"><thead><tr><th>Block</th><th>Hash</th><th>Transactions</th><th>Time</th></tr></thead><tbody>' +
+    html += '<div class="panel"><div class="table-wrap"><table class="data-table"><thead><tr><th>Block</th><th>Hash</th><th>Transactions</th><th>Difficulty</th><th>Time</th></tr></thead><tbody>' +
       data.blocks.map(block => '<tr><td>' + link('block', block.height, '#' + number(block.height), 'block-height') + '</td><td>' +
-      link('block', block.hash, compact(block.hash, 29), 'mono hash-link') + '</td><td>' + number(block.txCount) + '</td><td title="' + esc(date(block.time)) + '">' + esc(since(block.time)) + '</td></tr>').join('') +
+      link('block', block.hash, compact(block.hash, 29), 'mono hash-link') + '</td><td>' + number(block.txCount) + '</td><td>' + esc(difficulty(block.difficulty)) + '</td><td title="' + esc(date(block.time)) + '">' + esc(since(block.time)) + '</td></tr>').join('') +
       '</tbody></table></div><div class="pagination"><button id="newer-button"' + (page === 0 ? ' disabled' : '') + '>Newer</button><span>Page ' + number(page + 1) + '</span><button id="older-button"' + (!data.hasMore ? ' disabled' : '') + '>Older</button></div></div>';
   }
   view.innerHTML = html;
-  document.getElementById('refresh-button')?.addEventListener('click', () => render());
+  updateBlockCountdown();
   document.getElementById('newer-button')?.addEventListener('click', () => { location.hash = '#/?page=' + (page - 1); });
   document.getElementById('older-button')?.addEventListener('click', () => { location.hash = '#/?page=' + (page + 1); });
+  document.getElementById('page-size')?.addEventListener('change', event => {
+    const size = Number(event.target.value);
+    if (!pageSizes.includes(size)) return;
+    savePageSize(size);
+    if (location.hash === '#/?page=0') render();
+    else location.hash = '#/?page=0';
+  });
 }
 async function renderBlock(id, version) {
   const block = await api('/api/block/' + encodeURIComponent(id));
   if (version !== routeVersion) return;
   let html = section('BLOCK DETAILS', 'Block #' + number(block.height), 'Public block information from Catecash Zebra.');
-  html += facts([['Transactions', number(block.txCount)], ['Confirmations', number(block.confirmations)], ['Difficulty', number(block.difficulty)]]);
+  html += facts([['Transactions', number(block.txCount)], ['Confirmations', number(block.confirmations)], ['Difficulty', difficulty(block.difficulty)]]);
   html += details([
     ['Block hash', '<span class="mono">' + esc(block.hash) + '</span>'],
     ['Timestamp', esc(date(block.time))],
@@ -154,8 +231,8 @@ async function renderAddress(id, version) {
   let html = section('TRANSPARENT ADDRESS', 'Address', 'Public transparent address activity. Shielded addresses are not searchable.');
   html += details([
     ['Address', '<span class="mono">' + esc(result.address) + '</span>'],
-    ['Balance', esc(number(result.balance)) + ' catemoto'],
-    ['Total received', esc(number(result.received)) + ' catemoto'],
+    ['Balance', esc(cate(result.balance)) + ' CATE'],
+    ['Total received', esc(cate(result.received)) + ' CATE'],
     ['Activity window', 'Blocks ' + esc(number(result.range.start)) + '–' + esc(number(result.range.end))],
   ]);
   html += '<div class="detail-list"><h3>Recent transaction IDs</h3>' +
@@ -164,11 +241,11 @@ async function renderAddress(id, version) {
   view.innerHTML = html;
 }
 function renderAbout() {
-  view.innerHTML = section('ABOUT CATECASH', 'Reading the chain', 'CateScan is an early read-only explorer for the local Catecash devnet.') +
+  view.innerHTML = section('ABOUT CATECASH', 'Reading the chain', 'CateScan is an early read-only explorer for the Catecash ' + networkLabel + '.') +
     '<div class="about-copy"><h3>What you can see</h3><p>Block heights, hashes, timestamps, transaction IDs, and transparent address activity are public chain data. CateScan reads these directly from a verified Catecash Zebra node.</p>' +
     '<h3>What stays private</h3><p>Shielded senders, recipients, amounts, and memos cannot be recovered from a public explorer. CateScan shows counts of shielded actions without claiming to know their private details.</p>' +
     '<h3>Units</h3><p>One CATE contains 100,000,000 catemoto. Catemoto is the smallest on-chain unit.</p>' +
-    '<h3>Development status</h3><p>Catecash is still in development. This explorer is configured for the Catecash devnet and requires the expected chain name and genesis hash. A public testnet and mainnet need their own independently verified identity and node infrastructure.</p>' +
+    '<h3>Development status</h3><p>Catecash is still in development. This explorer is configured for the Catecash ' + esc(networkLabel) + ' and requires the expected chain name and genesis hash. Check network identity before using any Catecash service.</p>' +
     '<p><a class="link" href="https://github.com/catecash/catescan">View CateScan source</a></p></div>';
 }
 async function render() {
@@ -179,8 +256,9 @@ async function render() {
   view.innerHTML = '<div class="loading">Loading chain data…</div>';
   try {
     if (!parts.length) {
-      const page = Number(new URLSearchParams(query).get('page') ?? 0);
-      await renderHome(Number.isSafeInteger(page) && page >= 0 ? page : 0, version);
+      const params = new URLSearchParams(query);
+      const page = Number(params.get('page') ?? 0);
+      await renderHome(Number.isSafeInteger(page) && page >= 0 ? page : 0, savedPageSize(), version);
     } else if (parts[0] === 'about' && parts.length === 1) renderAbout();
     else if (parts.length === 2 && ['block', 'tx', 'address'].includes(parts[0])) {
       const id = decodeURIComponent(parts[1]);
@@ -192,6 +270,23 @@ async function render() {
     if (version !== routeVersion) return;
     view.innerHTML = errorView(error);
     document.getElementById('retry-button')?.addEventListener('click', () => { loadStatus(); render(); });
+  }
+}
+async function pollChain() {
+  if (polling) return;
+  polling = true;
+  try {
+    const raw = location.hash.slice(1) || '/';
+    const [path, query = ''] = raw.split('?');
+    await loadStatus();
+    if ((location.hash.slice(1) || '/') !== raw) return;
+    if (path === '/' && status && status.height !== renderedTip && !view.querySelector('.loading')) {
+      const page = Number(new URLSearchParams(query).get('page') ?? 0);
+      const safePage = Number.isSafeInteger(page) && page >= 0 ? page : 0;
+      await renderHome(safePage, savedPageSize(), ++routeVersion).catch(() => {});
+    }
+  } finally {
+    polling = false;
   }
 }
 searchForm.addEventListener('submit', async event => {
@@ -223,4 +318,5 @@ searchForm.addEventListener('submit', async event => {
 window.addEventListener('hashchange', render);
 loadStatus();
 render();
-setInterval(loadStatus, 30000);
+setInterval(pollChain, pollIntervalMs);
+setInterval(updateBlockCountdown, 1000);

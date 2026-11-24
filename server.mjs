@@ -8,6 +8,7 @@ const DEVNET_GENESIS = '6b9c4d783359202111571c123309b2c0511d1bf9036f74dee4921f04
 const HASH = /^[a-fA-F0-9]{64}$/;
 const HEIGHT = /^(0|[1-9]\d{0,9})$/;
 const ADDRESS = /^[A-Za-z0-9]{20,150}$/;
+const PAGE_SIZES = new Set([10, 25, 50, 100]);
 const assets = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/index.html', ['index.html', 'text/html; charset=utf-8']],
@@ -27,6 +28,7 @@ export function createApp(options = {}) {
   const rpcCookieFile = options.rpcCookieFile ?? process.env.CATESCAN_RPC_COOKIE_FILE;
   const expectedChain = options.expectedChain ?? process.env.CATESCAN_EXPECTED_CHAIN ?? 'catecash-devnet';
   const expectedGenesis = (options.expectedGenesis ?? process.env.CATESCAN_EXPECTED_GENESIS ?? DEVNET_GENESIS).toLowerCase();
+  const networkLabel = expectedChain === 'catecash-mainnet' ? 'mainnet candidate' : expectedChain === 'catecash-testnet' ? 'testnet' : expectedChain === 'catecash-devnet' ? 'devnet' : 'network';
   const nodeSource = options.nodeSource ?? process.env.CATESCAN_NODE_SOURCE ?? 'Local Zebra';
   const fetchImpl = options.fetchImpl ?? fetch;
   let verifiedUntil = 0;
@@ -95,20 +97,31 @@ export function createApp(options = {}) {
 
   async function route(path, query) {
     if (path === '/api/status') {
-      const info = await verifyNode();
-      return { connected: true, chain: info.chain, source: nodeSource, height: info.blocks, headers: info.headers, bestBlockHash: info.bestblockhash, verificationProgress: info.verificationprogress };
+      await verifyNode();
+      const info = await rpc('getblockchaininfo');
+      if (info?.chain !== expectedChain) throw new ApiError(409, 'Connected node is not the configured Catecash network. Check its chain and genesis.');
+      const [tip, networkSolps] = await Promise.all([
+        rpc('getblock', [info.bestblockhash, 1]),
+        rpc('getnetworksolps', [120, info.blocks]).catch(() => null),
+      ]);
+      return { connected: true, chain: info.chain, genesisHash: expectedGenesis, source: nodeSource, height: info.blocks, headers: info.headers, bestBlockHash: info.bestblockhash, latestBlockTime: tip.time, difficulty: tip.difficulty ?? null, networkSolps, verificationProgress: info.verificationprogress };
     }
     await verifyNode();
     if (path === '/api/blocks') {
       const page = Number(query.get('page') ?? 0);
       if (!Number.isSafeInteger(page) || page < 0 || page > 100000) throw new ApiError(400, 'Invalid page.');
+      const pageSize = Number(query.get('size') ?? 10);
+      if (!PAGE_SIZES.has(pageSize)) throw new ApiError(400, 'Invalid page size.');
       const info = await rpc('getblockchaininfo');
       const tip = Number(info.blocks);
       if (!Number.isSafeInteger(tip) || tip < 0) throw new ApiError(502, 'Node returned an invalid chain height.');
-      const start = tip - page * 10;
-      const heights = Array.from({ length: Math.max(0, Math.min(10, start + 1)) }, (_, i) => start - i);
-      const blocks = await Promise.all(heights.map(async height => blockSummary(await rpc('getblock', [String(height), 1]))));
-      return { blocks, tip, page, hasMore: start > 9 };
+      const start = tip - page * pageSize;
+      const heights = Array.from({ length: Math.max(0, Math.min(pageSize, start + 1)) }, (_, i) => start - i);
+      const blocks = [];
+      for (let i = 0; i < heights.length; i += 10) {
+        blocks.push(...await Promise.all(heights.slice(i, i + 10).map(async height => blockSummary(await rpc('getblock', [String(height), 1])))));
+      }
+      return { blocks, tip, page, pageSize, hasMore: start >= pageSize };
     }
     const blockMatch = path.match(/^\/api\/block\/([^/]+)$/);
     if (blockMatch) {
@@ -163,11 +176,14 @@ export function createApp(options = {}) {
     if (!asset) return send(404, { error: 'Page not found.' });
     try {
       const data = await readFile(join(root, 'public', asset[0]));
+      const content = asset[0] === 'index.html'
+        ? data.toString().replaceAll('__CATESCAN_NETWORK_UPPER__', networkLabel.toUpperCase()).replaceAll('__CATESCAN_NETWORK__', networkLabel)
+        : data;
       res.writeHead(200, {
         'content-type': asset[1], 'cache-control': 'public, max-age=300', 'x-content-type-options': 'nosniff',
         'content-security-policy': "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
       });
-      res.end(data);
+      res.end(content);
     } catch { send(500, { error: 'Could not load page asset.' }); }
   });
 }

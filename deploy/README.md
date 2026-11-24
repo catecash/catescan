@@ -1,25 +1,36 @@
 # Hosted devnet preview
 
-`testnet.scan.catecash.com` currently shows the **Catecash devnet**, because a separate public testnet does not yet exist. The explorer checks the devnet chain name and genesis before returning chain data. Do not change the on-page label to testnet until an independent testnet is deployed and verified.
+`scan-devnet.catecash.com` shows the **Catecash devnet**. The explorer checks the devnet chain name and genesis before returning chain data.
 
-The app runs as `catecash` on `catecash-devnet-1` (`157.90.173.220`), bound to `127.0.0.1:3000`. It reads Zebra's local RPC cookie on each request, including after Zebra rotates it. The existing web host `cincobot-web` (`2.31.193.179`) runs Caddy and forwards `testnet.scan.catecash.com` to its own `127.0.0.1:3030`; a restricted SSH tunnel transports those requests to the app. Neither the explorer port nor Zebra RPC is publicly exposed.
+On 2026-11-23, Cloudflare rejected TLS for the old two-level hostname
+`testnet.scan.catecash.com`, which its Universal SSL certificate did not cover.
+The explorer moved to a first-level hostname to
+keep Cloudflare proxy enabled with Universal SSL. Caddy serves HTTPS at the
+origin. Both certificates validated, and the public page and status API
+returned HTTP 200 through Cloudflare on 2026-11-23.
 
-The SSH key on the web host is restricted by the devnet host to port forwarding to `127.0.0.1:3000` from the web host's IP. The key cannot run remote commands. Caddy provides a publicly trusted origin HTTPS certificate once the Cloudflare DNS record is published.
+The devnet hostname is `scan-devnet.catecash.com`. Its DNS record points to
+the web host. After Caddy was updated, the public page returned HTTP 200 and
+the status API reported `catecash-devnet` on 2026-11-23.
+
+The app runs as `catecash` on `catecash-devnet-1` (`157.90.173.220`), bound to `127.0.0.1:3000`. It reads Zebra's local RPC cookie on each request, including after Zebra rotates it. The existing web host `cincobot-web` (`2.31.193.179`) runs Caddy and forwards `scan-devnet.catecash.com` to its own `127.0.0.1:3030`; a restricted SSH tunnel transports those requests to the app. Neither the explorer port nor Zebra RPC is publicly exposed.
+
+The SSH key on the web host is restricted by the devnet host to port forwarding to `127.0.0.1:3000` from the web host's IP. The key cannot run remote commands. Caddy provides a publicly trusted origin HTTPS certificate. Set Cloudflare SSL/TLS encryption mode to Full (strict) after confirming the certificate is valid.
 
 Required Cloudflare DNS entry:
 
 | Type | Name | IPv4 address | Proxy |
 | --- | --- | --- | --- |
-| A | `testnet.scan` | `2.31.193.179` | DNS only (gray cloud) |
+| A | `scan-devnet` | `2.31.193.179` | Proxied (orange cloud) |
 
-This hostname has two labels before `catecash.com`, so Cloudflare's default Universal SSL certificate does not cover it while proxied. Keep this record **DNS only** to use Caddy's valid origin certificate directly. Proxying it requires Cloudflare Total TLS, an Advanced Certificate covering this exact hostname, or another suitable edge certificate. If proxying is enabled later, use Full (strict) origin TLS.
+Cloudflare Universal SSL covers this first-level hostname in a full-setup zone. Use Full (strict) origin TLS after Caddy obtains a certificate for the hostname.
 
-`scan.catecash.com` is reserved for a future mainnet explorer. Do not point it at the devnet node. Once a public testnet exists, deploy a separate node and indexer, then update the explorer's expected chain and genesis and its on-page network label.
+`scan.catecash.com` is the planned name for a future mainnet explorer. The [testnet explorer](testnet.md) runs on a dedicated VM and checks its separate chain and genesis. Keep the devnet node and explorer on their current addresses.
 
 Service files in this directory are installed on their respective hosts as `/etc/systemd/system/catescan.service` and `/etc/systemd/system/catescan-tunnel.service`. The Caddy site block on the web host is:
 
 ```caddyfile
-testnet.scan.catecash.com {
+scan-devnet.catecash.com {
     encode zstd gzip
     reverse_proxy 127.0.0.1:3030
 }

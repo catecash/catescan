@@ -26,7 +26,8 @@ async function withServer(resolver, run) {
 function chain(method, params) {
   if (method === 'getblockchaininfo') return { chain: 'catecash-devnet', blocks: 2, headers: 2, bestblockhash: blockhash };
   if (method === 'getblockhash') return genesis;
-  if (method === 'getblock') return { hash: blockhash, height: Number(params[0]), time: 1800000000, tx: [txid], nTx: 1, confirmations: 1 };
+  if (method === 'getblock') return { hash: blockhash, height: Number(params[0]), time: 1800000000, tx: [txid], nTx: 1, confirmations: 1, difficulty: 0.00012345 };
+  if (method === 'getnetworksolps') return 1234567;
   if (method === 'getrawtransaction') return { txid, blockhash, vin: [], vout: [], orchard: { actions: [{}, {}] } };
   throw Error('Unexpected RPC: ' + method);
 }
@@ -38,7 +39,56 @@ test('serves latest blocks from a verified Catecash node', async () => {
     const data = await response.json();
     assert.deepEqual(data.blocks.map(block => block.height), [2, 1, 0]);
     assert.equal(data.blocks[0].txCount, 1);
+    assert.equal(data.blocks[0].difficulty, 0.00012345);
     assert.ok(calls.some(call => call.method === 'getblockhash' && call.params[0] === 0));
+  });
+});
+
+test('exposes the latest block time for the next-block countdown', async () => {
+  await withServer(chain, async (base, calls) => {
+    const response = await fetch(base + '/api/status');
+    assert.equal(response.status, 200);
+    const status = await response.json();
+    assert.equal(status.latestBlockTime, 1800000000);
+    assert.equal(status.difficulty, 0.00012345);
+    assert.equal(status.networkSolps, 1234567);
+    assert.equal(status.genesisHash, genesis);
+    assert.ok(calls.some(call => call.method === 'getnetworksolps' && call.params[0] === 120 && call.params[1] === 2));
+  });
+});
+
+test('keeps the snapshot available when the node cannot estimate hash rate', async () => {
+  await withServer((method, params) => {
+    if (method === 'getnetworksolps') throw Error('RPC unavailable');
+    return chain(method, params);
+  }, async base => {
+    const response = await fetch(base + '/api/status');
+    assert.equal(response.status, 200);
+    const status = await response.json();
+    assert.equal(status.difficulty, 0.00012345);
+    assert.equal(status.networkSolps, null);
+  });
+});
+
+test('paginates in selectable increments up to 100 blocks', async () => {
+  const longChain = (method, params) => method === 'getblockchaininfo'
+    ? { chain: 'catecash-devnet', blocks: 198, headers: 198, bestblockhash: blockhash }
+    : chain(method, params);
+  await withServer(longChain, async base => {
+    const first = await (await fetch(base + '/api/blocks')).json();
+    assert.equal(first.pageSize, 10);
+    assert.equal(first.blocks.length, 10);
+    assert.deepEqual([first.blocks[0].height, first.blocks.at(-1).height], [198, 189]);
+    assert.equal(first.hasMore, true);
+    const hundred = await (await fetch(base + '/api/blocks?size=100')).json();
+    assert.equal(hundred.blocks.length, 100);
+    assert.deepEqual([hundred.blocks[0].height, hundred.blocks.at(-1).height], [198, 99]);
+    const second = await (await fetch(base + '/api/blocks?page=1&size=100')).json();
+    assert.deepEqual([second.blocks[0].height, second.blocks.at(-1).height], [98, 0]);
+    assert.equal(second.hasMore, false);
+    const small = await (await fetch(base + '/api/blocks?page=1&size=25')).json();
+    assert.deepEqual([small.blocks[0].height, small.blocks.at(-1).height], [173, 149]);
+    assert.equal((await fetch(base + '/api/blocks?size=101')).status, 400);
   });
 });
 
@@ -68,6 +118,17 @@ test('serves the explorer shell and blocks path traversal', async () => {
     assert.match(await page.text(), /CateScan/);
     assert.equal((await fetch(base + '/README.md')).status, 404);
   });
+});
+
+test('labels a testnet explorer before chain data loads', async () => {
+  const server = createApp({ expectedChain: 'catecash-testnet' });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const page = await (await fetch('http://127.0.0.1:' + server.address().port + '/')).text();
+    assert.match(page, /CATECASH TESTNET EXPLORER/);
+    assert.match(page, /data-network="testnet"/);
+    assert.doesNotMatch(page, /devnet/i);
+  } finally { await new Promise(resolve => server.close(resolve)); }
 });
 
 test('preserves large address balances as exact decimal strings', async () => {

@@ -1,0 +1,29 @@
+[Unit]
+Description=CateScan Catecash mainnet explorer on the wallet gateway
+After=network-online.target catecash-mainnet-candidate.service
+Wants=network-online.target
+Requires=catecash-mainnet-candidate.service
+
+[Service]
+Type=simple
+User=catecash
+Group=catecash
+WorkingDirectory=/opt/catescan-mainnet-candidate
+Environment=HOST=127.0.0.1
+Environment=PORT=3001
+Environment=CATESCAN_RPC_URL=http://127.0.0.1:34332/
+Environment=CATESCAN_RPC_COOKIE_FILE=/var/lib/catecash-mainnet-candidate/.cache/zebra/.cookie
+Environment=CATESCAN_EXPECTED_CHAIN=catecash-mainnet
+Environment=CATESCAN_EXPECTED_GENESIS=050bf7476db81684aeb38337fc931bd8bc4480fde43fb0a14fef172f85c5c323
+Environment=CATESCAN_NODE_SOURCE=catecash-mainnet-candidate-gateway
+ExecStart=/opt/node-v24/bin/node /opt/catescan-mainnet-candidate/server.mjs
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

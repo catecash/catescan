@@ -2,7 +2,7 @@
 
 Explore Catecash blocks, transactions, and public chain activity.
 
-CateScan is an early explorer for the **Catecash devnet**. It reads the Catecash Zebra JSON-RPC interface and verifies both the reported chain name and genesis hash before serving chain data. It does not imply that Catecash mainnet is live.
+CateScan serves separate Catecash devnet, testnet, and mainnet deployments. It reads the Catecash Zebra JSON-RPC interface and verifies both the reported chain name and genesis hash before serving chain data. See the [mainnet gateway deployment](deploy/mainnet.md).
 
 ## Run locally
 
@@ -33,7 +33,7 @@ This command uses `~/.ssh/catecash_devnet_ed25519` to establish a loopback-only 
 
 For a future public testnet or mainnet, set the expected chain and genesis to the **published, independently verified** values for that network. Keep the node RPC on loopback or a private network, and put the web server behind TLS and a reverse proxy.
 
-The hosted `testnet.scan.catecash.com` preview currently reads the isolated `catecash-devnet` chain. No separate public Catecash testnet has been launched; the explorer labels the chain as devnet until that changes. See [deployment notes](deploy/README.md).
+The hosted `scan-devnet.catecash.com` preview reads the isolated devnet chain. The separate [`scan-testnet.catecash.com`](https://scan-testnet.catecash.com) preview reads the hosted testnet chain. Each instance labels its configured network and checks its genesis. See the [devnet](deploy/README.md) and [testnet](deploy/testnet.md) deployment notes.
 
 ## Current scope
 
@@ -42,7 +42,7 @@ The hosted `testnet.scan.catecash.com` preview currently reads the isolated `cat
 - Transparent address balance and recent transaction IDs, using Zebra's address RPCs.
 - Public shielded action counts. Shielded senders, recipients, amounts, and memos are not public chain data.
 
-The explorer displays atomic Catecash amounts as **catemoto**: 1 CATE = 100,000,000 catemoto. Zebra's inherited RPC and code still use Zcash-derived names for the same integer base unit; CateScan does not rescale the values.
+The explorer displays transparent address balances and total received in **CATE**: 1 CATE = 100,000,000 catemoto. The address API retains exact atomic-unit values as decimal strings, and the browser converts them for display without floating-point rounding. Zebra's inherited RPC and code still use Zcash-derived names for the same integer base unit.
 
 Catecash address formats are still being finalized. The address view lets the validator check a supplied transparent address and never assumes that a Zcash address is a Catecash address. This is a read-only explorer; it does not accept viewing keys or broadcast transactions.
 
