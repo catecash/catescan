@@ -2,8 +2,8 @@
 
 ## Container deployment
 
-The hosted devnet, testnet, and mainnet explorer services run the same release,
-`localhost/catescan:hashrate-chart-1`, built from `Containerfile` with Podman.
+The hosted devnet, testnet, and mainnet explorer services run the same source release,
+`localhost/catescan:shielded-pools-a3cf078`, built from `Containerfile` with Podman.
 Devnet and mainnet use ARM64; testnet uses x86_64. Build testnet from the same
 reviewed source bundle for its architecture. The ARM64 image can be copied
 unchanged from devnet to mainnet.
@@ -30,6 +30,8 @@ pages served the chart. Mainnet's public history API returned samples for 1D,
 on each host as `<unit>.pre-hashrate-chart`; the previous image remains locally.
 
 `scan-devnet.catecash.com` shows the **Catecash devnet**. The explorer checks the devnet chain name and genesis before returning chain data.
+
+On 2026-11-25, commit `a3cf078` was promoted devnet → testnet → mainnet. Each host built its image from a `git archive` of that commit, with only `Containerfile`, `server.mjs`, and `public/` transferred. Each image passed a separate loopback preview check for the expected chain, genesis, non-null shielded pool balance, and updated page before its systemd unit changed. Local and public status and page checks passed after each switch. The previous unit is saved as `<unit>.pre-shielded-pools`, and the `hashrate-chart-1` image remains available for rollback. Mainnet's public transaction API also returned the new `poolChangesZat` field.
 
 On 2026-11-23, Cloudflare rejected TLS for the old two-level hostname
 `testnet.scan.catecash.com`, which its Universal SSL certificate did not cover.

@@ -6,7 +6,7 @@ Wants=network-online.target
 [Service]
 Type=simple
 WorkingDirectory=/opt/catescan
-ExecStart=/usr/bin/podman run --rm --replace --pull=never --name catescan-devnet --network host --read-only --cap-drop=all --security-opt=no-new-privileges --user 999:988 --volume /var/lib/catecash/rpc:/run/secrets/rpc:ro --env CATESCAN_RPC_URL=http://127.0.0.1:34342/ --env CATESCAN_RPC_COOKIE_FILE=/run/secrets/rpc/.cookie --env CATESCAN_NODE_SOURCE=catecash-devnet-1 localhost/catescan:hashrate-chart-1
+ExecStart=/usr/bin/podman run --rm --replace --pull=never --name catescan-devnet --network host --read-only --cap-drop=all --security-opt=no-new-privileges --user 999:988 --volume /var/lib/catecash/rpc:/run/secrets/rpc:ro --env CATESCAN_RPC_URL=http://127.0.0.1:34342/ --env CATESCAN_RPC_COOKIE_FILE=/run/secrets/rpc/.cookie --env CATESCAN_NODE_SOURCE=catecash-devnet-1 localhost/catescan:shielded-pools-a3cf078
 ExecStop=/usr/bin/podman stop -t 10 catescan-devnet
 Restart=on-failure
 RestartSec=3
