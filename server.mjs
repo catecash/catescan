@@ -11,6 +11,8 @@ const ADDRESS = /^[A-Za-z0-9]{20,150}$/;
 const PAGE_SIZES = new Set([10, 25, 50, 100]);
 const CHART_RANGES = { '1h': 3600, '1d': 86400, '1w': 604800, '1m': 2592000, '6m': 15552000, '1y': 31536000, all: Infinity };
 const CHART_INTERVALS = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400, '2d': 172800, '1w': 604800 };
+const SHIELDED_POOLS = new Set(['sprout', 'sapling', 'orchard', 'ironwood']);
+const atomicAmount = value => typeof value === 'string' && /^-?\d+$/.test(value) ? value : null;
 const assets = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/index.html', ['index.html', 'text/html; charset=utf-8']],
@@ -62,10 +64,10 @@ export function createApp(options = {}) {
     if (!response.ok) throw new ApiError(503, 'Catecash node returned HTTP ' + response.status + '.');
     let body;
     try {
-      // JSON.parse rounds large atomic-unit integers. Preserve address balances as
-      // decimal strings before parsing the node response.
+      // JSON.parse rounds large atomic-unit integers. Preserve exact amounts
+      // before parsing the node response.
       const raw = await response.text();
-      body = JSON.parse(raw.replace(/"(balance|received)"\s*:\s*(\d+)/g, '"$1":"$2"'));
+      body = JSON.parse(raw.replace(/"(balance|received|valueBalanceZat|chainValueZat)"\s*:\s*(-?\d+)/g, '"$1":"$2"'));
     }
     catch { throw new ApiError(502, 'Catecash node returned an invalid response.'); }
     if (body.error) {
@@ -116,7 +118,10 @@ export function createApp(options = {}) {
       const averageBlockSeconds = earlier && Number.isFinite(elapsed) && elapsed > 0
         ? elapsed / sampleBlocks : null;
       const supply = info.chainSupply?.chainValueZat;
-      return { connected: true, chain: info.chain, genesisHash: expectedGenesis, source: nodeSource, height: info.blocks, headers: info.headers, bestBlockHash: info.bestblockhash, latestBlockTime: tip.time, difficulty: tip.difficulty ?? null, networkSolps, totalSupplyZat: typeof supply === 'string' && /^\d+$/.test(supply) ? supply : null, averageBlockSeconds, blockTimeSample: averageBlockSeconds === null ? 0 : sampleBlocks, verificationProgress: info.verificationprogress };
+      const pools = Array.isArray(info.valuePools) ? info.valuePools.filter(pool => SHIELDED_POOLS.has(pool?.id)) : [];
+      const shieldedPoolBalanceZat = new Set(pools.map(pool => pool.id)).size === SHIELDED_POOLS.size && pools.length === SHIELDED_POOLS.size && pools.every(pool => atomicAmount(pool.chainValueZat) !== null && !pool.chainValueZat.startsWith('-'))
+        ? pools.reduce((total, pool) => total + BigInt(pool.chainValueZat), 0n).toString() : null;
+      return { connected: true, chain: info.chain, genesisHash: expectedGenesis, source: nodeSource, height: info.blocks, headers: info.headers, bestBlockHash: info.bestblockhash, latestBlockTime: tip.time, difficulty: tip.difficulty ?? null, networkSolps, totalSupplyZat: typeof supply === 'string' && /^\d+$/.test(supply) ? supply : null, shieldedPoolBalanceZat, averageBlockSeconds, blockTimeSample: averageBlockSeconds === null ? 0 : sampleBlocks, verificationProgress: info.verificationprogress };
     }
     await verifyNode();
     if (path === '/api/hashrate') {
@@ -206,6 +211,11 @@ export function createApp(options = {}) {
         shieldedSpends: tx.vShieldedSpend?.length ?? 0,
         shieldedOutputs: tx.vShieldedOutput?.length ?? 0,
         orchardActions: tx.orchard?.actions?.length ?? 0,
+        poolChangesZat: Object.fromEntries([
+          ['sapling', tx.valueBalanceZat], ['orchard', tx.orchard?.valueBalanceZat],
+          ['ironwood', tx.ironwood?.valueBalanceZat],
+        ].filter(([, value]) => atomicAmount(value) !== null)
+          .map(([pool, value]) => [pool, (-BigInt(value)).toString()])),
       };
     }
     const addressMatch = path.match(/^\/api\/address\/([^/]+)$/);

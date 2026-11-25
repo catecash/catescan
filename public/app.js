@@ -4,6 +4,7 @@ const heroHeight = document.getElementById('hero-height');
 const heroHashRate = document.getElementById('hero-hash-rate');
 const heroDifficulty = document.getElementById('hero-difficulty');
 const heroSupply = document.getElementById('hero-supply');
+const heroShielded = document.getElementById('hero-shielded');
 const heroBlockTime = document.getElementById('hero-block-time');
 const heroBlockDelta = document.getElementById('hero-block-delta');
 const heroBlockSample = document.getElementById('hero-block-sample');
@@ -132,6 +133,11 @@ function cate(value) {
   const decimal = fraction.toString().padStart(8, '0').replace(/0+$/, '');
   return whole.toLocaleString() + (decimal ? '.' + decimal : '');
 }
+function signedCate(value) {
+  if (!/^-?\d+$/.test(String(value ?? ''))) return '—';
+  const amount = BigInt(value);
+  return (amount > 0n ? '+' : amount < 0n ? '−' : '') + cate((amount < 0n ? -amount : amount).toString()) + ' CATE';
+}
 function date(value) {
   if (!Number.isFinite(Number(value))) return '—';
   return new Date(Number(value) * 1000).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -181,6 +187,7 @@ async function loadStatus() {
     heroHashRate.textContent = hashRate(status.networkSolps);
     heroDifficulty.textContent = difficulty(status.difficulty);
     heroSupply.textContent = cate(status.totalSupplyZat) + (status.totalSupplyZat == null ? '' : ' CATE');
+    heroShielded.textContent = cate(status.shieldedPoolBalanceZat) + (status.shieldedPoolBalanceZat == null ? '' : ' CATE');
     const average = Number(status.averageBlockSeconds);
     if (status.averageBlockSeconds != null && Number.isFinite(average) && average > 0) {
       const difference = average - blockTargetSeconds;
@@ -207,6 +214,7 @@ async function loadStatus() {
     heroHashRate.textContent = '—';
     heroDifficulty.textContent = '—';
     heroSupply.textContent = '—';
+    heroShielded.textContent = '—';
     heroBlockTime.textContent = '—';
     heroBlockDelta.textContent = '—';
     heroBlockSample.textContent = 'Based on recent block timestamps.';
@@ -299,7 +307,9 @@ async function renderTx(id, version) {
     ['Sapling spends', esc(number(tx.shieldedSpends))],
     ['Sapling outputs', esc(number(tx.shieldedOutputs))],
     ['Orchard actions', esc(number(tx.orchardActions))],
+    ...Object.entries(tx.poolChangesZat ?? {}).map(([pool, change]) => [pool[0].toUpperCase() + pool.slice(1) + ' pool change', esc(signedCate(change))]),
   ]);
+  if (Object.keys(tx.poolChangesZat ?? {}).length) html += '<p class="subtle">Pool change shows the public net movement into (+) or out of (−) each shielded pool. Individual shielded payment amounts remain private.</p>';
   if (tx.vin.length) {
     html += '<div class="detail-list"><h3>Transparent inputs</h3><div class="chip-list">' +
       tx.vin.map(input => input.coinbase ? '<div class="input-output">Coinbase issuance</div>' :
@@ -334,7 +344,7 @@ async function renderAddress(id, version) {
 function renderAbout() {
   view.innerHTML = section('ABOUT CATECASH', 'Reading the chain', 'CateScan is an early read-only explorer for the Catecash ' + networkLabel + '.') +
     '<div class="about-copy"><h3>What you can see</h3><p>Block heights, hashes, timestamps, transaction IDs, and transparent address activity are public chain data. CateScan reads these directly from a verified Catecash Zebra node.</p>' +
-    '<h3>What stays private</h3><p>Shielded senders, recipients, amounts, and memos cannot be recovered from a public explorer. CateScan shows counts of shielded actions without claiming to know their private details.</p>' +
+    '<h3>What stays private</h3><p>Individual shielded senders, recipients, payment amounts, and memos cannot be recovered from a public explorer. CateScan shows shielded pool totals, net pool changes, and action counts without claiming to know private payment details.</p>' +
     '<h3>Units</h3><p>One CATE contains 100,000,000 catemoto. Catemoto is the smallest on-chain unit.</p>' +
     '<h3>Development status</h3><p>Catecash is still in development. This explorer is configured for the Catecash ' + esc(networkLabel) + ' and requires the expected chain name and genesis hash. Check network identity before using any Catecash service.</p>' +
     '<p><a class="link" href="https://github.com/catecash/catescan">View CateScan source</a></p></div>';

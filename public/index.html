@@ -7,9 +7,9 @@
   <meta name="description" content="Explore Catecash blocks, transactions, and public chain activity.">
   <title>CateScan · Catecash Block Explorer</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/styles.css?v=hashrate-chart-1">
+  <link rel="stylesheet" href="/styles.css?v=shielded-pools-1">
   <script src="/vendor/lightweight-charts.standalone.production.js" defer></script>
-  <script src="/app.js?v=hashrate-chart-1" defer></script>
+  <script src="/app.js?v=shielded-pools-1" defer></script>
 </head>
 <body data-network="__CATESCAN_NETWORK__">
   <a class="skip" href="#main">Skip to content</a>
@@ -52,6 +52,8 @@
           <div class="aside-line aside-line-secondary"></div>
           <div class="aside-pair"><span>Total supply</span><strong id="hero-supply">—</strong></div>
           <div class="aside-estimate">Issued CATE on chain, including shielded pools. No fixed supply cap.</div>
+          <div class="aside-pair"><span>Shielded pool balance</span><strong id="hero-shielded">—</strong></div>
+          <div class="aside-estimate">Total in shielded pools, not individual private payments.</div>
           <div class="aside-pair"><span>Average block time</span><strong id="hero-block-time">—</strong></div>
           <div class="aside-pair"><span>vs 25s target</span><strong id="hero-block-delta">—</strong></div>
           <div class="aside-estimate" id="hero-block-sample">Based on recent block timestamps.</div>
@@ -85,7 +87,7 @@
     <section class="privacy-band">
       <div class="shell privacy-inner">
         <div class="privacy-icon" aria-hidden="true">✦</div>
-        <div><h2>Built for a private chain.</h2><p>Blocks and transaction IDs are public. Shielded senders, recipients, amounts, and memos are not.</p></div>
+        <div><h2>Built for a private chain.</h2><p>Blocks, transaction IDs, and pool totals are public. Individual shielded payment details remain private.</p></div>
         <a href="#/about">How to read CateScan</a>
       </div>
     </section>

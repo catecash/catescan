@@ -40,11 +40,13 @@ The hosted `scan-devnet.catecash.com` preview reads the isolated devnet chain. T
 - Latest blocks, block detail, and transaction detail.
 - Search by block height, block hash, transaction ID, or transparent address.
 - Transparent address balance and recent transaction IDs, using Zebra's address RPCs.
-- Public shielded action counts. Shielded senders, recipients, amounts, and memos are not public chain data.
+- Public shielded action counts, aggregate shielded pool balance, and each transaction's net pool changes. Individual shielded senders, recipients, payment amounts, and memos are not public chain data.
 - Network snapshot with exact issued supply from Zebra's `chainSupply.chainValueZat` (including shielded pools), and mean block interval over up to 120 recent intervals compared with the 25-second target. The supply is unavailable when the node does not report it; the explorer does not infer a cap or estimate issuance from height.
 - Interactive hash rate history with 1H, 1D, 1W, 1M, 6M, 1Y, and all-history views. The smallest sample interval is one minute. `/api/hashrate?range=1d&interval=5m` reads historical `getnetworksolps` estimates from the verified node, limits each response to about 240 samples, and caches it for one minute. Intervals describe sampling cadence, not a time-weighted average; the node estimate uses at most 120 preceding blocks. History before the chain genesis is unavailable.
 
 The explorer displays transparent address balances and total received in **CATE**: 1 CATE = 100,000,000 catemoto. The address API retains exact atomic-unit values as decimal strings, and the browser converts them for display without floating-point rounding. Zebra's inherited RPC and code still use Zcash-derived names for the same integer base unit.
+
+The shielded balance sums Sprout, Sapling, Orchard, and Ironwood `valuePools` reported by the verified node. A transaction's pool change comes from the public `valueBalanceZat` fields with the sign reversed: positive means net CATE entered that pool. Pool transfers and private payments can occur within the same transaction, so these figures do not reveal individual shielded payment amounts.
 
 Catecash address formats are still being finalized. The address view lets the validator check a supplied transparent address and never assumes that a Zcash address is a Catecash address. This is a read-only explorer; it does not accept viewing keys or broadcast transactions.
 

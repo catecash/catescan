@@ -24,11 +24,15 @@ async function withServer(resolver, run) {
 }
 
 function chain(method, params) {
-  if (method === 'getblockchaininfo') return { chain: 'catecash-devnet', blocks: 2, headers: 2, bestblockhash: blockhash, chainSupply: { chainValueZat: '1000000000000' } };
+  if (method === 'getblockchaininfo') return { chain: 'catecash-devnet', blocks: 2, headers: 2, bestblockhash: blockhash, chainSupply: { chainValueZat: '1000000000000' }, valuePools: [
+    { id: 'transparent', chainValueZat: '800000000000' }, { id: 'sprout', chainValueZat: '0' },
+    { id: 'sapling', chainValueZat: '50000000000' }, { id: 'orchard', chainValueZat: '50000000000' },
+    { id: 'lockbox', chainValueZat: '0' }, { id: 'ironwood', chainValueZat: '100000000000' },
+  ] };
   if (method === 'getblockhash') return genesis;
   if (method === 'getblock') return { hash: blockhash, height: Number(params[0]), time: params[0] === blockhash ? 1800000000 : 1799999950 + Number(params[0]) * 25, tx: [txid], nTx: 1, confirmations: 1, difficulty: 0.00012345 };
   if (method === 'getnetworksolps') return 1234567;
-  if (method === 'getrawtransaction') return { txid, blockhash, vin: [], vout: [], orchard: { actions: [{}, {}] } };
+  if (method === 'getrawtransaction') return { txid, blockhash, vin: [], vout: [], valueBalanceZat: -500000000, orchard: { actions: [{}, {}], valueBalanceZat: 100000000 }, ironwood: { actions: [], valueBalanceZat: 0 } };
   throw Error('Unexpected RPC: ' + method);
 }
 
@@ -53,6 +57,7 @@ test('exposes the latest block time for the next-block countdown', async () => {
     assert.equal(status.difficulty, 0.00012345);
     assert.equal(status.networkSolps, 1234567);
     assert.equal(status.totalSupplyZat, '1000000000000');
+    assert.equal(status.shieldedPoolBalanceZat, '200000000000');
     assert.equal(status.averageBlockSeconds, 25);
     assert.equal(status.blockTimeSample, 2);
     assert.equal(status.genesisHash, genesis);
@@ -71,6 +76,7 @@ test('measures recent block cadence against actual timestamps', async () => {
     assert.equal(status.averageBlockSeconds, 30);
     assert.equal(status.blockTimeSample, 120);
     assert.equal(status.totalSupplyZat, null);
+    assert.equal(status.shieldedPoolBalanceZat, null);
     assert.ok(calls.some(call => call.method === 'getblock' && call.params[0] === '80'));
   });
 });
@@ -136,7 +142,9 @@ test('rejects a node on the wrong chain before reading blocks', async () => {
 
 test('exposes only bounded read-only explorer routes', async () => {
   await withServer(chain, async base => {
-    assert.equal((await fetch(base + '/api/tx/' + txid)).status, 200);
+    const txResponse = await fetch(base + '/api/tx/' + txid);
+    assert.equal(txResponse.status, 200);
+    assert.deepEqual((await txResponse.json()).poolChangesZat, { sapling: '500000000', orchard: '-100000000', ironwood: '0' });
     assert.equal((await fetch(base + '/api/tx/not-a-hash')).status, 400);
     assert.equal((await fetch(base + '/api/blocks?page=-1')).status, 400);
     assert.equal((await fetch(base + '/api/sendrawtransaction')).status, 404);
@@ -184,6 +192,24 @@ test('preserves large address balances as exact decimal strings', async () => {
     const data = await response.json();
     assert.equal(data.balance, '9007199254740993');
     assert.equal(data.unit, 'catemoto');
+  } finally { await new Promise(resolve => server.close(resolve)); }
+});
+
+test('preserves large unquoted RPC pool balances without rounding', async () => {
+  const fetchImpl = async (_url, init) => {
+    const { method, params } = JSON.parse(init.body);
+    if (method === 'getblockchaininfo') return { ok: true, text: async () => JSON.stringify({ result: chain(method, params), error: null }).replace('"chainValueZat":"100000000000"', '"chainValueZat":9007199254740993') };
+    if (method === 'getrawtransaction') return { ok: true, text: async () => JSON.stringify({ result: chain(method, params), error: null }).replace('"valueBalanceZat":-500000000', '"valueBalanceZat":-9007199254740993') };
+    return { ok: true, text: async () => JSON.stringify({ result: chain(method, params), error: null }) };
+  };
+  const server = createApp({ fetchImpl });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const base = 'http://127.0.0.1:' + server.address().port;
+    const status = await (await fetch(base + '/api/status')).json();
+    assert.equal(status.shieldedPoolBalanceZat, '9007299254740993');
+    const tx = await (await fetch(base + '/api/tx/' + txid)).json();
+    assert.equal(tx.poolChangesZat.sapling, '9007199254740993');
   } finally { await new Promise(resolve => server.close(resolve)); }
 });
 
