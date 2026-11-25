@@ -2,7 +2,7 @@
 
 Explore Catecash blocks, transactions, and public chain activity.
 
-CateScan serves separate Catecash devnet, testnet, and mainnet deployments. It reads the Catecash Zebra JSON-RPC interface and verifies both the reported chain name and genesis hash before serving chain data. See the [mainnet gateway deployment](deploy/mainnet.md).
+CateScan serves separate Catecash devnet, testnet, and mainnet deployments. It reads the Catecash Zebra JSON-RPC interface and verifies both the reported chain name and genesis hash before serving chain data. Hosted instances run in Podman containers; see the [deployment notes](deploy/README.md) and [mainnet gateway deployment](deploy/mainnet.md).
 
 ## Run locally
 
@@ -41,6 +41,7 @@ The hosted `scan-devnet.catecash.com` preview reads the isolated devnet chain. T
 - Search by block height, block hash, transaction ID, or transparent address.
 - Transparent address balance and recent transaction IDs, using Zebra's address RPCs.
 - Public shielded action counts. Shielded senders, recipients, amounts, and memos are not public chain data.
+- Network snapshot with exact issued supply from Zebra's `chainSupply.chainValueZat` (including shielded pools), and mean block interval over up to 120 recent intervals compared with the 25-second target. The supply is unavailable when the node does not report it; the explorer does not infer a cap or estimate issuance from height.
 
 The explorer displays transparent address balances and total received in **CATE**: 1 CATE = 100,000,000 catemoto. The address API retains exact atomic-unit values as decimal strings, and the browser converts them for display without floating-point rounding. Zebra's inherited RPC and code still use Zcash-derived names for the same integer base unit.
 

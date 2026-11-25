@@ -3,6 +3,10 @@ const headerStatus = document.getElementById('header-status');
 const heroHeight = document.getElementById('hero-height');
 const heroHashRate = document.getElementById('hero-hash-rate');
 const heroDifficulty = document.getElementById('hero-difficulty');
+const heroSupply = document.getElementById('hero-supply');
+const heroBlockTime = document.getElementById('hero-block-time');
+const heroBlockDelta = document.getElementById('hero-block-delta');
+const heroBlockSample = document.getElementById('hero-block-sample');
 const heroChain = document.getElementById('hero-chain');
 const heroNode = document.getElementById('hero-node');
 const searchForm = document.getElementById('search-form');
@@ -109,6 +113,19 @@ async function loadStatus() {
     heroHeight.textContent = number(status.height);
     heroHashRate.textContent = hashRate(status.networkSolps);
     heroDifficulty.textContent = difficulty(status.difficulty);
+    heroSupply.textContent = cate(status.totalSupplyZat) + (status.totalSupplyZat == null ? '' : ' CATE');
+    const average = Number(status.averageBlockSeconds);
+    if (status.averageBlockSeconds != null && Number.isFinite(average) && average > 0) {
+      const difference = average - blockTargetSeconds;
+      heroBlockTime.textContent = average.toFixed(1) + 's';
+      heroBlockDelta.textContent = (difference >= 0 ? '+' : '−') + Math.abs(difference).toFixed(1) + 's (' +
+        (difference >= 0 ? '+' : '−') + Math.abs(difference / blockTargetSeconds * 100).toFixed(1) + '%)';
+      heroBlockSample.textContent = 'Average across the latest ' + number(status.blockTimeSample) + ' block intervals.';
+    } else {
+      heroBlockTime.textContent = '—';
+      heroBlockDelta.textContent = '—';
+      heroBlockSample.textContent = 'Waiting for enough valid block timestamps.';
+    }
     heroChain.textContent = status.chain;
     heroNode.textContent = status.source || 'Connected';
   } catch (error) {
@@ -119,6 +136,10 @@ async function loadStatus() {
     heroHeight.textContent = '—';
     heroHashRate.textContent = '—';
     heroDifficulty.textContent = '—';
+    heroSupply.textContent = '—';
+    heroBlockTime.textContent = '—';
+    heroBlockDelta.textContent = '—';
+    heroBlockSample.textContent = 'Based on recent block timestamps.';
     heroChain.textContent = 'Catecash ' + networkLabel;
     heroNode.textContent = error.status === 409 ? 'Wrong network' : 'Offline';
   }

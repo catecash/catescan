@@ -24,9 +24,9 @@ async function withServer(resolver, run) {
 }
 
 function chain(method, params) {
-  if (method === 'getblockchaininfo') return { chain: 'catecash-devnet', blocks: 2, headers: 2, bestblockhash: blockhash };
+  if (method === 'getblockchaininfo') return { chain: 'catecash-devnet', blocks: 2, headers: 2, bestblockhash: blockhash, chainSupply: { chainValueZat: '1000000000000' } };
   if (method === 'getblockhash') return genesis;
-  if (method === 'getblock') return { hash: blockhash, height: Number(params[0]), time: 1800000000, tx: [txid], nTx: 1, confirmations: 1, difficulty: 0.00012345 };
+  if (method === 'getblock') return { hash: blockhash, height: Number(params[0]), time: params[0] === blockhash ? 1800000000 : 1799999950 + Number(params[0]) * 25, tx: [txid], nTx: 1, confirmations: 1, difficulty: 0.00012345 };
   if (method === 'getnetworksolps') return 1234567;
   if (method === 'getrawtransaction') return { txid, blockhash, vin: [], vout: [], orchard: { actions: [{}, {}] } };
   throw Error('Unexpected RPC: ' + method);
@@ -52,8 +52,26 @@ test('exposes the latest block time for the next-block countdown', async () => {
     assert.equal(status.latestBlockTime, 1800000000);
     assert.equal(status.difficulty, 0.00012345);
     assert.equal(status.networkSolps, 1234567);
+    assert.equal(status.totalSupplyZat, '1000000000000');
+    assert.equal(status.averageBlockSeconds, 25);
+    assert.equal(status.blockTimeSample, 2);
     assert.equal(status.genesisHash, genesis);
     assert.ok(calls.some(call => call.method === 'getnetworksolps' && call.params[0] === 120 && call.params[1] === 2));
+    assert.ok(calls.some(call => call.method === 'getblock' && call.params[0] === '0'));
+  });
+});
+
+test('measures recent block cadence against actual timestamps', async () => {
+  await withServer((method, params) => {
+    if (method === 'getblockchaininfo') return { chain: 'catecash-devnet', blocks: 200, headers: 200, bestblockhash: blockhash };
+    if (method === 'getblock') return { time: params[0] === blockhash ? 1800000000 : 1799996400, difficulty: 1 };
+    return chain(method, params);
+  }, async (base, calls) => {
+    const status = await (await fetch(base + '/api/status')).json();
+    assert.equal(status.averageBlockSeconds, 30);
+    assert.equal(status.blockTimeSample, 120);
+    assert.equal(status.totalSupplyZat, null);
+    assert.ok(calls.some(call => call.method === 'getblock' && call.params[0] === '80'));
   });
 });
 

@@ -1,5 +1,24 @@
 # Hosted devnet preview
 
+## Container deployment
+
+The hosted devnet, testnet, and mainnet explorer services run the same image,
+`localhost/catescan:supply-cadence-1`, built from `Containerfile` with Podman.
+Promote in that order. Build and verify each network on a separate loopback
+port before replacing its explorer systemd unit. The units use host networking
+to reach their loopback RPC or SSH tunnel, while the app itself listens only on
+loopback. Devnet and mainnet mount the node's RPC cookie directory read-only at
+`/run/secrets/rpc`; the cookie is never included in the image or passed as an
+environment variable. The container runs under the service account's numeric
+UID/GID with a read-only root filesystem and no Linux capabilities.
+
+The previous unit is backed up on each host as
+`/etc/systemd/system/<unit>.pre-supply-cadence`. After a unit change, run
+`systemctl daemon-reload`, restart only that explorer service, and verify its
+local `/api/status`, public `/api/status`, and page. The status should report the
+expected chain, nonempty `totalSupplyZat`, and `averageBlockSeconds`. Restore
+the backed-up unit and restart the explorer if verification fails.
+
 `scan-devnet.catecash.com` shows the **Catecash devnet**. The explorer checks the devnet chain name and genesis before returning chain data.
 
 On 2026-11-23, Cloudflare rejected TLS for the old two-level hostname
@@ -13,7 +32,7 @@ The devnet hostname is `scan-devnet.catecash.com`. Its DNS record points to
 the web host. After Caddy was updated, the public page returned HTTP 200 and
 the status API reported `catecash-devnet` on 2026-11-23.
 
-The app runs as `catecash` on `catecash-devnet-1` (`157.90.173.220`), bound to `127.0.0.1:3000`. It reads Zebra's local RPC cookie on each request, including after Zebra rotates it. The existing web host `cincobot-web` (`2.31.193.179`) runs Caddy and forwards `scan-devnet.catecash.com` to its own `127.0.0.1:3030`; a restricted SSH tunnel transports those requests to the app. Neither the explorer port nor Zebra RPC is publicly exposed.
+The app container runs under the `catecash` UID/GID on `catecash-devnet-1` (`157.90.173.220`), bound to `127.0.0.1:3000`. It reads Zebra's local RPC cookie on each request, including after Zebra rotates it. The existing web host `cincobot-web` (`2.31.193.179`) runs Caddy and forwards `scan-devnet.catecash.com` to its own `127.0.0.1:3030`; a restricted SSH tunnel transports those requests to the app. Neither the explorer port nor Zebra RPC is publicly exposed.
 
 The SSH key on the web host is restricted by the devnet host to port forwarding to `127.0.0.1:3000` from the web host's IP. The key cannot run remote commands. Caddy provides a publicly trusted origin HTTPS certificate. Set Cloudflare SSL/TLS encryption mode to Full (strict) after confirming the certificate is valid.
 

@@ -6,24 +6,11 @@ Requires=catecash-mainnet-candidate.service
 
 [Service]
 Type=simple
-User=catecash
-Group=catecash
 WorkingDirectory=/opt/catescan-mainnet-candidate
-Environment=HOST=127.0.0.1
-Environment=PORT=3001
-Environment=CATESCAN_RPC_URL=http://127.0.0.1:34332/
-Environment=CATESCAN_RPC_COOKIE_FILE=/var/lib/catecash-mainnet-candidate/.cache/zebra/.cookie
-Environment=CATESCAN_EXPECTED_CHAIN=catecash-mainnet
-Environment=CATESCAN_EXPECTED_GENESIS=050bf7476db81684aeb38337fc931bd8bc4480fde43fb0a14fef172f85c5c323
-Environment=CATESCAN_NODE_SOURCE=catecash-mainnet-candidate-gateway
-ExecStart=/opt/node-v24/bin/node /opt/catescan-mainnet-candidate/server.mjs
+ExecStart=/usr/bin/podman run --rm --replace --pull=never --name catescan-mainnet --network host --read-only --cap-drop=all --security-opt=no-new-privileges --user 999:988 --volume /var/lib/catecash-mainnet-candidate/.cache/zebra:/run/secrets/rpc:ro --env PORT=3001 --env CATESCAN_RPC_URL=http://127.0.0.1:34332/ --env CATESCAN_RPC_COOKIE_FILE=/run/secrets/rpc/.cookie --env CATESCAN_EXPECTED_CHAIN=catecash-mainnet --env CATESCAN_EXPECTED_GENESIS=050bf7476db81684aeb38337fc931bd8bc4480fde43fb0a14fef172f85c5c323 --env CATESCAN_NODE_SOURCE=catecash-mainnet-candidate-gateway localhost/catescan:supply-cadence-1
+ExecStop=/usr/bin/podman stop -t 10 catescan-mainnet
 Restart=on-failure
 RestartSec=3
-NoNewPrivileges=true
-ProtectSystem=strict
-ProtectHome=true
-PrivateTmp=true
-RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 
 [Install]
 WantedBy=multi-user.target

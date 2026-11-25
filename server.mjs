@@ -104,7 +104,15 @@ export function createApp(options = {}) {
         rpc('getblock', [info.bestblockhash, 1]),
         rpc('getnetworksolps', [120, info.blocks]).catch(() => null),
       ]);
-      return { connected: true, chain: info.chain, genesisHash: expectedGenesis, source: nodeSource, height: info.blocks, headers: info.headers, bestBlockHash: info.bestblockhash, latestBlockTime: tip.time, difficulty: tip.difficulty ?? null, networkSolps, verificationProgress: info.verificationprogress };
+      const sampleBlocks = Math.min(120, Number(info.blocks));
+      const earlier = sampleBlocks > 0
+        ? await rpc('getblock', [String(info.blocks - sampleBlocks), 1]).catch(() => null)
+        : null;
+      const elapsed = Number(tip.time) - Number(earlier?.time);
+      const averageBlockSeconds = earlier && Number.isFinite(elapsed) && elapsed > 0
+        ? elapsed / sampleBlocks : null;
+      const supply = info.chainSupply?.chainValueZat;
+      return { connected: true, chain: info.chain, genesisHash: expectedGenesis, source: nodeSource, height: info.blocks, headers: info.headers, bestBlockHash: info.bestblockhash, latestBlockTime: tip.time, difficulty: tip.difficulty ?? null, networkSolps, totalSupplyZat: typeof supply === 'string' && /^\d+$/.test(supply) ? supply : null, averageBlockSeconds, blockTimeSample: averageBlockSeconds === null ? 0 : sampleBlocks, verificationProgress: info.verificationprogress };
     }
     await verifyNode();
     if (path === '/api/blocks') {
@@ -191,5 +199,7 @@ export function createApp(options = {}) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const host = process.env.HOST ?? '127.0.0.1';
   const port = Number(process.env.PORT ?? 3000);
-  createApp().listen(port, host, () => console.log('CateScan listening on http://' + host + ':' + port));
+  const server = createApp().listen(port, host, () => console.log('CateScan listening on http://' + host + ':' + port));
+  process.on('SIGTERM', () => server.close());
+  process.on('SIGINT', () => server.close());
 }

@@ -5,22 +5,11 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-User=catecash
-Group=catecash
 WorkingDirectory=/opt/catescan
-Environment=HOST=127.0.0.1
-Environment=PORT=3000
-Environment=CATESCAN_RPC_URL=http://127.0.0.1:34342/
-Environment=CATESCAN_RPC_COOKIE_FILE=/var/lib/catecash/rpc/.cookie
-Environment=CATESCAN_NODE_SOURCE=catecash-devnet-1
-ExecStart=/opt/node-v24/bin/node /opt/catescan/server.mjs
+ExecStart=/usr/bin/podman run --rm --replace --pull=never --name catescan-devnet --network host --read-only --cap-drop=all --security-opt=no-new-privileges --user 999:988 --volume /var/lib/catecash/rpc:/run/secrets/rpc:ro --env CATESCAN_RPC_URL=http://127.0.0.1:34342/ --env CATESCAN_RPC_COOKIE_FILE=/run/secrets/rpc/.cookie --env CATESCAN_NODE_SOURCE=catecash-devnet-1 localhost/catescan:supply-cadence-1
+ExecStop=/usr/bin/podman stop -t 10 catescan-devnet
 Restart=on-failure
 RestartSec=3
-NoNewPrivileges=true
-ProtectSystem=strict
-ProtectHome=true
-PrivateTmp=true
-RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 
 [Install]
 WantedBy=multi-user.target

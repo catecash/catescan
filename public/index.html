@@ -7,8 +7,8 @@
   <meta name="description" content="Explore Catecash blocks, transactions, and public chain activity.">
   <title>CateScan · Catecash Block Explorer</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/styles.css?v=network-metrics-1">
-  <script src="/app.js?v=network-metrics-1" defer></script>
+  <link rel="stylesheet" href="/styles.css?v=supply-cadence-1">
+  <script src="/app.js?v=supply-cadence-1" defer></script>
 </head>
 <body data-network="__CATESCAN_NETWORK__">
   <a class="skip" href="#main">Skip to content</a>
@@ -48,6 +48,12 @@
           <div class="aside-pair"><span>Network hash rate</span><strong id="hero-hash-rate">—</strong></div>
           <div class="aside-pair"><span>Latest difficulty</span><strong id="hero-difficulty">—</strong></div>
           <div class="aside-estimate">Hash rate is estimated from recent blocks (Sol/s).</div>
+          <div class="aside-line aside-line-secondary"></div>
+          <div class="aside-pair"><span>Total supply</span><strong id="hero-supply">—</strong></div>
+          <div class="aside-estimate">Issued CATE on chain, including shielded pools. No fixed supply cap.</div>
+          <div class="aside-pair"><span>Average block time</span><strong id="hero-block-time">—</strong></div>
+          <div class="aside-pair"><span>vs 25s target</span><strong id="hero-block-delta">—</strong></div>
+          <div class="aside-estimate" id="hero-block-sample">Based on recent block timestamps.</div>
           <div class="aside-line aside-line-secondary"></div>
           <div class="aside-pair"><span>Chain</span><strong id="hero-chain">Catecash __CATESCAN_NETWORK__</strong></div>
           <div class="aside-pair"><span>Node</span><strong id="hero-node">Checking</strong></div>

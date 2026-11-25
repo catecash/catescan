@@ -1,7 +1,7 @@
 # Catecash mainnet explorer
 
-CateScan runs on the separate wallet gateway, `178.105.239.117`, as
-`catescan-mainnet-gateway.service`. It reads that host's Zebra at
+CateScan runs in a Podman container on the separate wallet gateway,
+`178.105.239.117`, as `catescan-mainnet-gateway.service`. It reads that host's Zebra at
 `127.0.0.1:34332` using the local RPC cookie. It verifies
 `catecash-mainnet` and genesis
 `050bf7476db81684aeb38337fc931bd8bc4480fde43fb0a14fef172f85c5c323`
