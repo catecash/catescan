@@ -117,9 +117,12 @@ async function loadStatus() {
     const average = Number(status.averageBlockSeconds);
     if (status.averageBlockSeconds != null && Number.isFinite(average) && average > 0) {
       const difference = average - blockTargetSeconds;
-      heroBlockTime.textContent = average.toFixed(1) + 's';
-      heroBlockDelta.textContent = (difference >= 0 ? '+' : '−') + Math.abs(difference).toFixed(1) + 's (' +
-        (difference >= 0 ? '+' : '−') + Math.abs(difference / blockTargetSeconds * 100).toFixed(1) + '%)';
+      const magnitude = Math.abs(difference);
+      const percent = magnitude / blockTargetSeconds * 100;
+      const sign = difference < 0 ? '−' : difference > 0 ? '+' : '';
+      heroBlockTime.textContent = average.toFixed(2) + 's';
+      heroBlockDelta.textContent = sign + (magnitude > 0 && magnitude < 0.005 ? '<0.01' : magnitude.toFixed(2)) +
+        's (' + sign + (percent > 0 && percent < 0.005 ? '<0.01' : percent.toFixed(2)) + '%)';
       heroBlockSample.textContent = 'Average across the latest ' + number(status.blockTimeSample) + ' block intervals.';
     } else {
       heroBlockTime.textContent = '—';

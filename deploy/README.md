@@ -3,7 +3,7 @@
 ## Container deployment
 
 The hosted devnet, testnet, and mainnet explorer services run the same image,
-`localhost/catescan:supply-cadence-1`, built from `Containerfile` with Podman.
+`localhost/catescan:supply-cadence-2`, built from `Containerfile` with Podman.
 Promote in that order. Build and verify each network on a separate loopback
 port before replacing its explorer systemd unit. The units use host networking
 to reach their loopback RPC or SSH tunnel, while the app itself listens only on
