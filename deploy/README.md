@@ -2,8 +2,11 @@
 
 ## Container deployment
 
-The hosted devnet, testnet, and mainnet explorer services run the same image,
+The hosted devnet, testnet, and mainnet explorer services run the same release,
 `localhost/catescan:hashrate-chart-1`, built from `Containerfile` with Podman.
+Devnet and mainnet use ARM64; testnet uses x86_64. Build testnet from the same
+reviewed source bundle for its architecture. The ARM64 image can be copied
+unchanged from devnet to mainnet.
 Promote in that order. Build and verify each network on a separate loopback
 port before replacing its explorer systemd unit. The units use host networking
 to reach their loopback RPC or SSH tunnel, while the app itself listens only on
@@ -18,6 +21,13 @@ The previous unit is backed up on each host as
 local `/api/status`, public `/api/status`, and page. The status should report the
 expected chain, nonempty `totalSupplyZat`, and `averageBlockSeconds`. Restore
 the backed-up unit and restart the explorer if verification fails.
+
+On 2026-11-25, `hashrate-chart-1` was promoted devnet → testnet → mainnet.
+Each new container was first checked on a separate loopback port for chain
+identity, the page, and one-minute history. After promotion, all three public
+pages served the chart. Mainnet's public history API returned samples for 1D,
+1W, 1M, 6M, 1Y, and all-history views. The previous systemd unit is retained
+on each host as `<unit>.pre-hashrate-chart`; the previous image remains locally.
 
 `scan-devnet.catecash.com` shows the **Catecash devnet**. The explorer checks the devnet chain name and genesis before returning chain data.
 
