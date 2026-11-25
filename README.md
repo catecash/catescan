@@ -42,6 +42,7 @@ The hosted `scan-devnet.catecash.com` preview reads the isolated devnet chain. T
 - Transparent address balance and recent transaction IDs, using Zebra's address RPCs.
 - Public shielded action counts. Shielded senders, recipients, amounts, and memos are not public chain data.
 - Network snapshot with exact issued supply from Zebra's `chainSupply.chainValueZat` (including shielded pools), and mean block interval over up to 120 recent intervals compared with the 25-second target. The supply is unavailable when the node does not report it; the explorer does not infer a cap or estimate issuance from height.
+- Interactive hash rate history with 1H, 1D, 1W, 1M, 6M, 1Y, and all-history views. The smallest sample interval is one minute. `/api/hashrate?range=1d&interval=5m` reads historical `getnetworksolps` estimates from the verified node, limits each response to about 240 samples, and caches it for one minute. Intervals describe sampling cadence, not a time-weighted average; the node estimate uses at most 120 preceding blocks. History before the chain genesis is unavailable.
 
 The explorer displays transparent address balances and total received in **CATE**: 1 CATE = 100,000,000 catemoto. The address API retains exact atomic-unit values as decimal strings, and the browser converts them for display without floating-point rounding. Zebra's inherited RPC and code still use Zcash-derived names for the same integer base unit.
 
@@ -52,3 +53,5 @@ Catecash address formats are still being finalized. The address view lets the va
     npm test
 
 The server uses Node's built-in HTTP, fetch, and test modules; the frontend is plain HTML, CSS, and JavaScript. The API lives under `/api/` and exposes read-only explorer methods.
+
+The chart uses the locally bundled [TradingView Lightweight Charts](https://github.com/tradingview/lightweight-charts) 5.3.0 standalone build, licensed under Apache-2.0. Its license is in `public/vendor/lightweight-charts.LICENSE` and the page includes TradingView attribution.

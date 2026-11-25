@@ -23,6 +23,14 @@ let renderedTip = null;
 let routeVersion = 0;
 let polling = false;
 const pollIntervalMs = 5000;
+const chartIntervals = { '1h': ['1m', '5m', '15m'], '1d': ['5m', '15m', '1h'], '1w': ['1h', '4h', '1d'], '1m': ['4h', '1d', '2d'], '6m': ['1d', '2d', '1w'], '1y': ['2d', '1w'], all: ['1w'] };
+let chartRange = '1d';
+let chartInterval = '5m';
+let chartRequest = 0;
+let chartTip = null;
+let chartUpdated = 0;
+let rateChart;
+let rateSeries;
 
 function savedPageSize() {
   const entry = document.cookie.split(';').map(part => part.trim()).find(part => part.startsWith(pageSizeCookie));
@@ -56,6 +64,65 @@ function hashRate(value) {
   const unit = units.find(([threshold]) => amount >= threshold);
   return unit ? (amount / unit[0]).toLocaleString(undefined, { maximumSignificantDigits: 3 }) + ' ' + unit[1]
     : number(amount) + ' Sol/s';
+}
+function setupHashRateChart() {
+  const container = document.getElementById('hashrate-chart');
+  if (!window.LightweightCharts) {
+    document.getElementById('chart-message').textContent = 'Chart library could not load.';
+    return;
+  }
+  rateChart = LightweightCharts.createChart(container, {
+    autoSize: true,
+    height: 310,
+    layout: { background: { type: 'solid', color: '#fffef8' }, textColor: '#62745e', attributionLogo: false },
+    grid: { vertLines: { color: '#edf0e6' }, horzLines: { color: '#edf0e6' } },
+    rightPriceScale: { borderColor: '#d8dac6' },
+    timeScale: { borderColor: '#d8dac6', timeVisible: true, secondsVisible: false },
+    crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+    localization: { priceFormatter: value => hashRate(value) },
+  });
+  rateSeries = rateChart.addSeries(LightweightCharts.AreaSeries, {
+    lineColor: '#28744b', topColor: 'rgba(48, 132, 76, .32)', bottomColor: 'rgba(48, 132, 76, .015)', lineWidth: 2,
+    priceLineVisible: false,
+  });
+  const selector = document.getElementById('chart-interval');
+  function updateIntervals() {
+    selector.innerHTML = chartIntervals[chartRange].map(value => '<option value="' + value + '">' + value.toUpperCase() + '</option>').join('');
+    if (!chartIntervals[chartRange].includes(chartInterval)) chartInterval = chartIntervals[chartRange][0];
+    selector.value = chartInterval;
+  }
+  document.querySelectorAll('[data-range]').forEach(button => button.addEventListener('click', () => {
+    chartRange = button.dataset.range;
+    chartInterval = chartIntervals[chartRange][0];
+    document.querySelectorAll('[data-range]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+    updateIntervals();
+    loadHashRateChart();
+  }));
+  selector.addEventListener('change', () => { chartInterval = selector.value; loadHashRateChart(); });
+  updateIntervals();
+  loadHashRateChart();
+}
+async function loadHashRateChart() {
+  if (!rateSeries) return;
+  const request = ++chartRequest;
+  const message = document.getElementById('chart-message');
+  message.textContent = 'Loading hash rate history…';
+  message.hidden = false;
+  try {
+    const result = await api('/api/hashrate?range=' + chartRange + '&interval=' + chartInterval);
+    if (request !== chartRequest) return;
+    const points = result.points.map(point => ({ time: point.time, value: point.value }));
+    rateSeries.setData(points);
+    rateChart.timeScale().fitContent();
+    chartTip = result.tip;
+    chartUpdated = Date.now();
+    document.getElementById('chart-current').textContent = points.length ? hashRate(points.at(-1).value) : '—';
+    message.textContent = points.length < 2 ? 'More blocks are needed to show a trend.' : '';
+    message.hidden = points.length >= 2;
+  } catch (error) {
+    if (request !== chartRequest) return;
+    message.textContent = error.message || 'Hash rate history is unavailable.';
+  }
 }
 function cate(value) {
   if (!/^\d+$/.test(String(value ?? ''))) return '—';
@@ -303,6 +370,7 @@ async function pollChain() {
     const raw = location.hash.slice(1) || '/';
     const [path, query = ''] = raw.split('?');
     await loadStatus();
+    if (status && status.height !== chartTip && Date.now() - chartUpdated > 60_000) loadHashRateChart();
     if ((location.hash.slice(1) || '/') !== raw) return;
     if (path === '/' && status && status.height !== renderedTip && !view.querySelector('.loading')) {
       const page = Number(new URLSearchParams(query).get('page') ?? 0);
@@ -340,6 +408,7 @@ searchForm.addEventListener('submit', async event => {
   searchHint.classList.add('error');
 });
 window.addEventListener('hashchange', render);
+setupHashRateChart();
 loadStatus();
 render();
 setInterval(pollChain, pollIntervalMs);

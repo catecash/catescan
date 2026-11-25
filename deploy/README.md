@@ -3,7 +3,7 @@
 ## Container deployment
 
 The hosted devnet, testnet, and mainnet explorer services run the same image,
-`localhost/catescan:supply-cadence-2`, built from `Containerfile` with Podman.
+`localhost/catescan:hashrate-chart-1`, built from `Containerfile` with Podman.
 Promote in that order. Build and verify each network on a separate loopback
 port before replacing its explorer systemd unit. The units use host networking
 to reach their loopback RPC or SSH tunnel, while the app itself listens only on
@@ -13,7 +13,7 @@ environment variable. The container runs under the service account's numeric
 UID/GID with a read-only root filesystem and no Linux capabilities.
 
 The previous unit is backed up on each host as
-`/etc/systemd/system/<unit>.pre-supply-cadence`. After a unit change, run
+`/etc/systemd/system/<unit>.pre-hashrate-chart`. After a unit change, run
 `systemctl daemon-reload`, restart only that explorer service, and verify its
 local `/api/status`, public `/api/status`, and page. The status should report the
 expected chain, nonempty `totalSupplyZat`, and `averageBlockSeconds`. Restore

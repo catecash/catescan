@@ -9,11 +9,14 @@ const HASH = /^[a-fA-F0-9]{64}$/;
 const HEIGHT = /^(0|[1-9]\d{0,9})$/;
 const ADDRESS = /^[A-Za-z0-9]{20,150}$/;
 const PAGE_SIZES = new Set([10, 25, 50, 100]);
+const CHART_RANGES = { '1h': 3600, '1d': 86400, '1w': 604800, '1m': 2592000, '6m': 15552000, '1y': 31536000, all: Infinity };
+const CHART_INTERVALS = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400, '2d': 172800, '1w': 604800 };
 const assets = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/index.html', ['index.html', 'text/html; charset=utf-8']],
   ['/styles.css', ['styles.css', 'text/css; charset=utf-8']],
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
+  ['/vendor/lightweight-charts.standalone.production.js', ['vendor/lightweight-charts.standalone.production.js', 'text/javascript; charset=utf-8']],
   ['/favicon.svg', ['favicon.svg', 'image/svg+xml']],
 ]);
 
@@ -33,6 +36,7 @@ export function createApp(options = {}) {
   const fetchImpl = options.fetchImpl ?? fetch;
   let verifiedUntil = 0;
   let latestInfo = null;
+  const chartCache = new Map();
 
   async function rpc(method, params = []) {
     const headers = { 'content-type': 'application/json' };
@@ -115,6 +119,59 @@ export function createApp(options = {}) {
       return { connected: true, chain: info.chain, genesisHash: expectedGenesis, source: nodeSource, height: info.blocks, headers: info.headers, bestBlockHash: info.bestblockhash, latestBlockTime: tip.time, difficulty: tip.difficulty ?? null, networkSolps, totalSupplyZat: typeof supply === 'string' && /^\d+$/.test(supply) ? supply : null, averageBlockSeconds, blockTimeSample: averageBlockSeconds === null ? 0 : sampleBlocks, verificationProgress: info.verificationprogress };
     }
     await verifyNode();
+    if (path === '/api/hashrate') {
+      const range = query.get('range') ?? '1d';
+      const interval = query.get('interval') ?? '5m';
+      if (!Object.hasOwn(CHART_RANGES, range) || !Object.hasOwn(CHART_INTERVALS, interval)) throw new ApiError(400, 'Invalid chart range or interval.');
+      const info = await rpc('getblockchaininfo');
+      const tip = Number(info.blocks);
+      if (!Number.isSafeInteger(tip) || tip < 0) throw new ApiError(502, 'Node returned an invalid chain height.');
+      const cacheKey = range + ':' + interval + ':' + tip;
+      const cached = chartCache.get(cacheKey);
+      if (cached && Date.now() - cached.created < 60_000) return cached.promise;
+      const promise = (async () => {
+        const blockAt = async height => rpc('getblock', [String(height), 1]);
+        const tipBlock = await blockAt(tip);
+        const tipTime = Number(tipBlock.time);
+        if (!Number.isFinite(tipTime)) throw new ApiError(502, 'Node returned an invalid block timestamp.');
+        const cutoff = tipTime - CHART_RANGES[range];
+        let low = 0, high = tip;
+        if (range !== 'all') {
+          while (low < high) {
+            const mid = Math.floor((low + high) / 2);
+            const block = await blockAt(mid);
+            if (Number(block.time) < cutoff) low = mid + 1;
+            else high = mid;
+          }
+        }
+        const start = low;
+        const span = Math.max(1, tip - start);
+        const estimatedPoints = range === 'all' ? 240 : Math.ceil(CHART_RANGES[range] / CHART_INTERVALS[interval]);
+        if (estimatedPoints > 300) throw new ApiError(400, 'Select a wider chart interval for this range.');
+        const step = Math.max(1, Math.ceil(span / Math.min(240, estimatedPoints)));
+        const heights = [];
+        for (let height = start; height <= tip; height += step) heights.push(height);
+        if (heights.at(-1) !== tip) heights.push(tip);
+        const sampleBlocks = Math.max(1, Math.min(120, Math.round(CHART_INTERVALS[interval] / 25)));
+        const points = [];
+        for (let i = 0; i < heights.length; i += 8) {
+          const batch = await Promise.all(heights.slice(i, i + 8).map(async height => {
+            const [block, solps] = await Promise.all([
+              height === tip ? tipBlock : blockAt(height),
+              rpc('getnetworksolps', [Math.min(sampleBlocks, Math.max(1, height)), height]).catch(() => null),
+            ]);
+            const time = Number(block.time), value = Number(solps);
+            return Number.isFinite(time) && solps !== null && Number.isFinite(value) && value >= 0 ? { time, value, height } : null;
+          }));
+          points.push(...batch.filter(Boolean));
+        }
+        points.sort((a, b) => a.time - b.time || a.height - b.height);
+        return { range, interval, unit: 'Sol/s', points: points.filter((point, index) => !index || point.time > points[index - 1].time), tip };
+      })();
+      chartCache.set(cacheKey, { created: Date.now(), promise });
+      if (chartCache.size > 20) chartCache.delete(chartCache.keys().next().value);
+      try { return await promise; } catch (error) { chartCache.delete(cacheKey); throw error; }
+    }
     if (path === '/api/blocks') {
       const page = Number(query.get('page') ?? 0);
       if (!Number.isSafeInteger(page) || page < 0 || page > 100000) throw new ApiError(400, 'Invalid page.');

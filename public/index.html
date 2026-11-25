@@ -7,8 +7,9 @@
   <meta name="description" content="Explore Catecash blocks, transactions, and public chain activity.">
   <title>CateScan · Catecash Block Explorer</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/styles.css?v=supply-cadence-2">
-  <script src="/app.js?v=supply-cadence-2" defer></script>
+  <link rel="stylesheet" href="/styles.css?v=hashrate-chart-1">
+  <script src="/vendor/lightweight-charts.standalone.production.js" defer></script>
+  <script src="/app.js?v=hashrate-chart-1" defer></script>
 </head>
 <body data-network="__CATESCAN_NETWORK__">
   <a class="skip" href="#main">Skip to content</a>
@@ -59,6 +60,23 @@
           <div class="aside-pair"><span>Node</span><strong id="hero-node">Checking</strong></div>
           <div class="aside-note">Live data from a verified Catecash node.</div>
         </div>
+      </div>
+    </section>
+    <section class="chart-section shell" aria-labelledby="hashrate-title">
+      <div class="chart-heading">
+        <div><p class="section-kicker">MINING ACTIVITY</p><h2 id="hashrate-title">Network hash rate</h2><p>Estimated solutions per second from verified chain history.</p></div>
+        <div class="chart-value"><strong id="chart-current">—</strong><span>Sol/s · latest sample</span></div>
+      </div>
+      <div class="chart-panel">
+        <div class="chart-toolbar">
+          <div class="chart-ranges" role="group" aria-label="Chart range">
+            <button type="button" data-range="1h">1H</button><button type="button" data-range="1d" aria-pressed="true">1D</button><button type="button" data-range="1w">1W</button><button type="button" data-range="1m">1M</button><button type="button" data-range="6m">6M</button><button type="button" data-range="1y">1Y</button><button type="button" data-range="all">ALL</button>
+          </div>
+          <label class="chart-interval">Interval <select id="chart-interval" aria-label="Chart sample interval"></select></label>
+        </div>
+        <div id="hashrate-chart" class="hashrate-chart" role="img" aria-label="Historical network hash rate chart"></div>
+        <p class="chart-message" id="chart-message" role="status">Loading hash rate history…</p>
+        <div class="chart-footer"><span>Historical estimates use block timestamps and the node’s network solution rate.</span><a href="https://www.tradingview.com/" rel="noopener noreferrer">Chart by TradingView</a></div>
       </div>
     </section>
     <section class="content shell">

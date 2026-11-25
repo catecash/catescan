@@ -88,6 +88,21 @@ test('keeps the snapshot available when the node cannot estimate hash rate', asy
   });
 });
 
+test('serves bounded historical hash rate samples from the verified node', async () => {
+  await withServer(chain, async (base, calls) => {
+    const response = await fetch(base + '/api/hashrate?range=1h&interval=1m');
+    assert.equal(response.status, 200);
+    const data = await response.json();
+    assert.equal(data.unit, 'Sol/s');
+    assert.equal(data.tip, 2);
+    assert.deepEqual(data.points.map(point => point.height), [0, 1, 2]);
+    assert.deepEqual(data.points.map(point => point.value), [1234567, 1234567, 1234567]);
+    assert.ok(calls.some(call => call.method === 'getnetworksolps' && call.params[1] === 1));
+    assert.equal((await fetch(base + '/api/hashrate?range=1y&interval=1m')).status, 400);
+    assert.equal((await fetch(base + '/api/hashrate?range=bogus&interval=1h')).status, 400);
+  });
+});
+
 test('paginates in selectable increments up to 100 blocks', async () => {
   const longChain = (method, params) => method === 'getblockchaininfo'
     ? { chain: 'catecash-devnet', blocks: 198, headers: 198, bestblockhash: blockhash }

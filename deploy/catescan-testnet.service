@@ -7,7 +7,7 @@ Requires=catescan-testnet-tunnel.service
 [Service]
 Type=simple
 WorkingDirectory=/opt/catescan
-ExecStart=/usr/bin/podman run --rm --replace --pull=never --name catescan-testnet --network host --read-only --cap-drop=all --security-opt=no-new-privileges --user 996:987 --env CATESCAN_RPC_URL=http://127.0.0.1:34352/ --env CATESCAN_EXPECTED_CHAIN=catecash-testnet --env CATESCAN_EXPECTED_GENESIS=15999c77e978a180c2f3fe2ec8478f8123e5c923f20bedaaf1b156fc38c4dda2 --env CATESCAN_NODE_SOURCE=catecash-testnet-2 localhost/catescan:supply-cadence-2
+ExecStart=/usr/bin/podman run --rm --replace --pull=never --name catescan-testnet --network host --read-only --cap-drop=all --security-opt=no-new-privileges --user 996:987 --env CATESCAN_RPC_URL=http://127.0.0.1:34352/ --env CATESCAN_EXPECTED_CHAIN=catecash-testnet --env CATESCAN_EXPECTED_GENESIS=15999c77e978a180c2f3fe2ec8478f8123e5c923f20bedaaf1b156fc38c4dda2 --env CATESCAN_NODE_SOURCE=catecash-testnet-2 localhost/catescan:hashrate-chart-1
 ExecStop=/usr/bin/podman stop -t 10 catescan-testnet
 Restart=on-failure
 RestartSec=3
