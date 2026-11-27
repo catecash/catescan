@@ -146,9 +146,14 @@ function since(value) {
   const seconds = Math.max(0, Math.floor(Date.now() / 1000 - Number(value)));
   if (!Number.isFinite(seconds)) return '—';
   if (seconds < 60) return seconds + 's ago';
-  if (seconds < 3600) return Math.floor(seconds / 60) + 'm ago';
-  if (seconds < 86400) return Math.floor(seconds / 3600) + 'h ago';
-  return Math.floor(seconds / 86400) + 'd ago';
+  if (seconds < 3600) return Math.floor(seconds / 60) + 'm ' + seconds % 60 + 's ago';
+  if (seconds < 86400) return Math.floor(seconds / 3600) + 'h ' + Math.floor(seconds % 3600 / 60) + 'm ' + seconds % 60 + 's ago';
+  return Math.floor(seconds / 86400) + 'd ' + Math.floor(seconds % 86400 / 3600) + 'h ' + Math.floor(seconds % 3600 / 60) + 'm ' + seconds % 60 + 's ago';
+}
+function updateBlockAges() {
+  view.querySelectorAll('[data-block-time]').forEach(cell => {
+    cell.textContent = since(cell.dataset.blockTime);
+  });
 }
 function link(kind, id, label, className = '') {
   return '<a class="' + esc(className) + '" href="#/' + kind + '/' + encodeURIComponent(String(id)) + '" title="' + esc(id) + '">' + esc(label) + '</a>';
@@ -261,7 +266,7 @@ async function renderHome(page, pageSize, version) {
   } else {
     html += '<div class="panel"><div class="table-wrap"><table class="data-table"><thead><tr><th>Block</th><th>Hash</th><th>Transactions</th><th>Difficulty</th><th>Time</th></tr></thead><tbody>' +
       data.blocks.map(block => '<tr><td>' + link('block', block.height, '#' + number(block.height), 'block-height') + '</td><td>' +
-      link('block', block.hash, compact(block.hash, 29), 'mono hash-link') + '</td><td>' + number(block.txCount) + '</td><td>' + esc(difficulty(block.difficulty)) + '</td><td title="' + esc(date(block.time)) + '">' + esc(since(block.time)) + '</td></tr>').join('') +
+      link('block', block.hash, compact(block.hash, 29), 'mono hash-link') + '</td><td>' + number(block.txCount) + '</td><td>' + esc(difficulty(block.difficulty)) + '</td><td aria-live="off" data-block-time="' + esc(block.time) + '" title="' + esc(date(block.time)) + '">' + esc(since(block.time)) + '</td></tr>').join('') +
       '</tbody></table></div><div class="pagination"><button id="newer-button"' + (page === 0 ? ' disabled' : '') + '>Newer</button><span>Page ' + number(page + 1) + '</span><button id="older-button"' + (!data.hasMore ? ' disabled' : '') + '>Older</button></div></div>';
   }
   view.innerHTML = html;
@@ -422,4 +427,7 @@ setupHashRateChart();
 loadStatus();
 render();
 setInterval(pollChain, pollIntervalMs);
-setInterval(updateBlockCountdown, 1000);
+setInterval(() => {
+  updateBlockCountdown();
+  updateBlockAges();
+}, 1000);
