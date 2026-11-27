@@ -17,6 +17,7 @@ const hashPattern = /^[a-fA-F0-9]{64}$/;
 const pageSizes = [10, 25, 50, 100];
 const pageSizeCookie = 'catescan_page_size=';
 const blockTargetSeconds = 25;
+const slowBlockSeconds = 120;
 const networkLabel = document.body.dataset.network || 'network';
 let status = null;
 let latestBlockTime = null;
@@ -146,9 +147,9 @@ function since(value) {
   const seconds = Math.max(0, Math.floor(Date.now() / 1000 - Number(value)));
   if (!Number.isFinite(seconds)) return '—';
   if (seconds < 60) return seconds + 's ago';
-  if (seconds < 3600) return Math.floor(seconds / 60) + 'm ' + seconds % 60 + 's ago';
-  if (seconds < 86400) return Math.floor(seconds / 3600) + 'h ' + Math.floor(seconds % 3600 / 60) + 'm ' + seconds % 60 + 's ago';
-  return Math.floor(seconds / 86400) + 'd ' + Math.floor(seconds % 86400 / 3600) + 'h ' + Math.floor(seconds % 3600 / 60) + 'm ' + seconds % 60 + 's ago';
+  if (seconds < 3600) return Math.floor(seconds / 60) + 'm ago';
+  if (seconds < 86400) return Math.floor(seconds / 3600) + 'h ago';
+  return Math.floor(seconds / 86400) + 'd ago';
 }
 function updateBlockAges() {
   view.querySelectorAll('[data-block-time]').forEach(cell => {
@@ -186,8 +187,10 @@ async function loadStatus() {
     status = await api('/api/status');
     latestBlockTime = Number.isFinite(Number(status.latestBlockTime)) && Number(status.latestBlockTime) > 0
       ? Number(status.latestBlockTime) : null;
-    headerStatus.className = 'header-status online';
-    headerStatus.innerHTML = '<span class="status-dot"></span><span>Node connected</span>';
+    const waitingForBlock = latestBlockTime !== null && Date.now() / 1000 - latestBlockTime >= slowBlockSeconds;
+    headerStatus.className = waitingForBlock ? 'header-status delayed' : 'header-status online';
+    headerStatus.innerHTML = '<span class="status-dot"></span><span>' +
+      (waitingForBlock ? 'Node connected · waiting for block' : 'Node connected') + '</span>';
     heroHeight.textContent = number(status.height);
     heroHashRate.textContent = hashRate(status.networkSolps);
     heroDifficulty.textContent = difficulty(status.difficulty);
