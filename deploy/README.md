@@ -22,6 +22,15 @@ local `/api/status`, public `/api/status`, and page. The status should report th
 expected chain, nonempty `totalSupplyZat`, and `averageBlockSeconds`. Restore
 the backed-up unit and restart the explorer if verification fails.
 
+On 2026-11-27, commit `871d343` was promoted devnet → testnet → mainnet as
+`localhost/catescan:block-ages-871d343`. Each host received the same verified
+source bundle, with SHA-256
+`51e7e89a48a106afce7dbae0bb611be0ee6ca8a0a1c92491419770e8ec98581e`.
+Each image passed a separate loopback preview for chain and genesis identity,
+block data, and the updated page and script before its service changed. Local
+and public checks passed after each promotion. The previous unit is saved as
+`<unit>.pre-block-ages-871d343`, and the previous image remains available.
+
 On 2026-11-25, `hashrate-chart-1` was promoted devnet → testnet → mainnet.
 Each new container was first checked on a separate loopback port for chain
 identity, the page, and one-minute history. After promotion, all three public
