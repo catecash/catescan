@@ -3,7 +3,7 @@
 ## Container deployment
 
 The hosted devnet, testnet, and mainnet explorer services run the same source release,
-`localhost/catescan:shielded-pools-a3cf078`, built from `Containerfile` with Podman.
+`localhost/catescan:block-age-display-a7e920c`, built from `Containerfile` with Podman.
 Devnet and mainnet use ARM64; testnet uses x86_64. Build testnet from the same
 reviewed source bundle for its architecture. The ARM64 image can be copied
 unchanged from devnet to mainnet.
@@ -16,11 +16,23 @@ environment variable. The container runs under the service account's numeric
 UID/GID with a read-only root filesystem and no Linux capabilities.
 
 The previous unit is backed up on each host as
-`/etc/systemd/system/<unit>.pre-hashrate-chart`. After a unit change, run
+`/etc/systemd/system/<unit>.pre-block-age-display-a7e920c`. After a unit change, run
 `systemctl daemon-reload`, restart only that explorer service, and verify its
 local `/api/status`, public `/api/status`, and page. The status should report the
 expected chain, nonempty `totalSupplyZat`, and `averageBlockSeconds`. Restore
 the backed-up unit and restart the explorer if verification fails.
+
+On 2026-11-27, commit `a7e920c` was promoted devnet → testnet → mainnet as
+`localhost/catescan:block-age-display-a7e920c`. All three hosts received the
+same source bundle (SHA-256
+`ad014859baa0d7b94d2c4d1f56ce058950d1df9633c568a8d348133c3bd37a88`).
+Each image passed a separate loopback preview for chain and genesis identity,
+block data, and the exact updated JavaScript and CSS. Local and public status
+checks passed after each service switch; the public assets matched the reviewed
+hashes. Mainnet's explorer gateway and two mining nodes reported the same tip
+during a multi-minute gap, so the new waiting indicator describes a chain-wide
+delay while the node remains connected. The previous units and images remain
+available for rollback.
 
 On 2026-11-27, commit `871d343` was promoted devnet → testnet → mainnet as
 `localhost/catescan:block-ages-871d343`. Each host received the same verified
