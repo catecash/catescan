@@ -9,7 +9,7 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css?v=block-age-display-1">
   <script src="/vendor/lightweight-charts.standalone.production.js" defer></script>
-  <script src="/app.js?v=tip-observed-1" defer></script>
+  <script src="/app.js?v=hashrate-window-1" defer></script>
 </head>
 <body data-network="__CATESCAN_NETWORK__">
   <a class="skip" href="#main">Skip to content</a>
@@ -48,7 +48,7 @@
           <div class="aside-line"></div>
           <div class="aside-pair"><span>Network hash rate</span><strong id="hero-hash-rate">—</strong></div>
           <div class="aside-pair"><span>Latest difficulty</span><strong id="hero-difficulty">—</strong></div>
-          <div class="aside-estimate">Hash rate is estimated from recent blocks (Sol/s).</div>
+          <div class="aside-estimate">Estimated over the latest 120 blocks (Sol/s).</div>
           <div class="aside-line aside-line-secondary"></div>
           <div class="aside-pair"><span>Total supply</span><strong id="hero-supply">—</strong></div>
           <div class="aside-estimate">Issued CATE on chain, including shielded pools. No fixed supply cap.</div>
@@ -67,7 +67,7 @@
     <section class="chart-section shell" aria-labelledby="hashrate-title">
       <div class="chart-heading">
         <div><p class="section-kicker">MINING ACTIVITY</p><h2 id="hashrate-title">Network hash rate</h2><p>Estimated solutions per second from verified chain history.</p></div>
-        <div class="chart-value"><strong id="chart-current">—</strong><span>Sol/s · latest sample</span></div>
+        <div class="chart-value"><strong id="chart-current">—</strong><span>Latest 120-block estimate</span></div>
       </div>
       <div class="chart-panel">
         <div class="chart-toolbar">
@@ -78,7 +78,7 @@
         </div>
         <div id="hashrate-chart" class="hashrate-chart" role="img" aria-label="Historical network hash rate chart"></div>
         <p class="chart-message" id="chart-message" role="status">Loading hash rate history…</p>
-        <div class="chart-footer"><span>Historical estimates use block timestamps and the node’s network solution rate.</span><a href="https://www.tradingview.com/" rel="noopener noreferrer">Chart by TradingView</a></div>
+        <div class="chart-footer"><span>Each point estimates Sol/s over 120 blocks. Interval controls how often points are sampled.</span><a href="https://www.tradingview.com/" rel="noopener noreferrer">Chart by TradingView</a></div>
       </div>
     </section>
     <section class="content shell">

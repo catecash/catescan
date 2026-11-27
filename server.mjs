@@ -11,6 +11,7 @@ const ADDRESS = /^[A-Za-z0-9]{20,150}$/;
 const PAGE_SIZES = new Set([10, 25, 50, 100]);
 const CHART_RANGES = { '1h': 3600, '1d': 86400, '1w': 604800, '1m': 2592000, '6m': 15552000, '1y': 31536000, all: Infinity };
 const CHART_INTERVALS = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400, '2d': 172800, '1w': 604800 };
+const SOLUTION_RATE_WINDOW_BLOCKS = 120;
 const SHIELDED_POOLS = new Set(['sprout', 'sapling', 'orchard', 'ironwood']);
 const atomicAmount = value => typeof value === 'string' && /^-?\d+$/.test(value) ? value : null;
 const assets = new Map([
@@ -111,7 +112,7 @@ export function createApp(options = {}) {
       if (info?.chain !== expectedChain) throw new ApiError(409, 'Connected node is not the configured Catecash network. Check its chain and genesis.');
       const [tip, networkSolps] = await Promise.all([
         rpc('getblock', [info.bestblockhash, 1]),
-        rpc('getnetworksolps', [120, info.blocks]).catch(() => null),
+        rpc('getnetworksolps', [SOLUTION_RATE_WINDOW_BLOCKS, info.blocks]).catch(() => null),
       ]);
       if (info.bestblockhash !== observedTipHash) {
         observedTipHash = info.bestblockhash;
@@ -164,13 +165,12 @@ export function createApp(options = {}) {
         const heights = [];
         for (let height = start; height <= tip; height += step) heights.push(height);
         if (heights.at(-1) !== tip) heights.push(tip);
-        const sampleBlocks = Math.max(1, Math.min(120, Math.round(CHART_INTERVALS[interval] / 25)));
         const points = [];
         for (let i = 0; i < heights.length; i += 8) {
           const batch = await Promise.all(heights.slice(i, i + 8).map(async height => {
             const [block, solps] = await Promise.all([
               height === tip ? tipBlock : blockAt(height),
-              rpc('getnetworksolps', [Math.min(sampleBlocks, Math.max(1, height)), height]).catch(() => null),
+              rpc('getnetworksolps', [SOLUTION_RATE_WINDOW_BLOCKS, height]).catch(() => null),
             ]);
             const time = Number(block.time), value = Number(solps);
             return Number.isFinite(time) && solps !== null && Number.isFinite(value) && value >= 0 ? { time, value, height } : null;

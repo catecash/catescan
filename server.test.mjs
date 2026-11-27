@@ -126,9 +126,23 @@ test('serves bounded historical hash rate samples from the verified node', async
     assert.equal(data.tip, 2);
     assert.deepEqual(data.points.map(point => point.height), [0, 1, 2]);
     assert.deepEqual(data.points.map(point => point.value), [1234567, 1234567, 1234567]);
-    assert.ok(calls.some(call => call.method === 'getnetworksolps' && call.params[1] === 1));
+    assert.ok(calls.some(call => call.method === 'getnetworksolps' && call.params[0] === 120 && call.params[1] === 1));
     assert.equal((await fetch(base + '/api/hashrate?range=1y&interval=1m')).status, 400);
     assert.equal((await fetch(base + '/api/hashrate?range=bogus&interval=1h')).status, 400);
+  });
+});
+
+test('uses the snapshot averaging window for every chart interval', async () => {
+  await withServer((method, params) => method === 'getnetworksolps'
+    ? (params[0] === 120 ? 16 : 4)
+    : chain(method, params), async (base, calls) => {
+    const status = await (await fetch(base + '/api/status')).json();
+    assert.equal(status.networkSolps, 16);
+    for (const interval of ['1m', '5m', '15m']) {
+      const chart = await (await fetch(base + '/api/hashrate?range=1h&interval=' + interval)).json();
+      assert.equal(chart.points.at(-1).value, status.networkSolps);
+    }
+    assert.ok(calls.filter(call => call.method === 'getnetworksolps').every(call => call.params[0] === 120));
   });
 });
 
