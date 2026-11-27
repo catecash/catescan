@@ -22,6 +22,22 @@ local `/api/status`, public `/api/status`, and page. The status should report th
 expected chain, nonempty `totalSupplyZat`, and `averageBlockSeconds`. Restore
 the backed-up unit and restart the explorer if verification fails.
 
+On 2026-11-27, commit `8481487` aligned every historical Sol/s sample with the
+snapshot's 120-block averaging window. The release archive contained only
+`Containerfile`, `server.mjs`, and `public/` (SHA-256
+`a6922e8d3fc64bea1d6aa5ce8fd61b80333dda1c23b2f7ceb21300caa9ec59f0`).
+The 15 local API tests passed, and an isolated Docker preview with a mock node
+showed matching snapshot and chart values. The same archive was built and
+previewed against the verified node on a separate loopback port on each host,
+then promoted devnet → testnet → mainnet. Each running image serves `server.mjs`
+SHA-256 `8daf94778f27a140e41964b5050f2895ec605a0b6369ed0eb18b48dc4fd19a51`
+and `public/index.html` SHA-256
+`308466d678b7e23bb51b83d0c99d3b539f7819d4701ca8950f12ee6ee39fb532`.
+Local status/chart and public page checks passed after each switch. Mainnet's public status and
+1-minute chart agreed at height 12,157 (14 Sol/s); the page and script passed
+the public asset checks. The previous unit on each host is saved as
+`<unit>.pre-solps-8481487`, and the previous image remains available for rollback.
+
 On 2026-11-27, commit `6fc58b8` was promoted devnet → testnet → mainnet as
 `localhost/catescan:tip-observed-6fc58b8`. All hosts received the same source
 bundle (SHA-256
