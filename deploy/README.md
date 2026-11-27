@@ -3,7 +3,7 @@
 ## Container deployment
 
 The hosted devnet, testnet, and mainnet explorer services run the same source release,
-`localhost/catescan:block-age-display-a7e920c`, built from `Containerfile` with Podman.
+`localhost/catescan:tip-observed-6fc58b8`, built from `Containerfile` with Podman.
 Devnet and mainnet use ARM64; testnet uses x86_64. Build testnet from the same
 reviewed source bundle for its architecture. The ARM64 image can be copied
 unchanged from devnet to mainnet.
@@ -16,11 +16,22 @@ environment variable. The container runs under the service account's numeric
 UID/GID with a read-only root filesystem and no Linux capabilities.
 
 The previous unit is backed up on each host as
-`/etc/systemd/system/<unit>.pre-block-age-display-a7e920c`. After a unit change, run
+`/etc/systemd/system/<unit>.pre-tip-observed-6fc58b8`. After a unit change, run
 `systemctl daemon-reload`, restart only that explorer service, and verify its
 local `/api/status`, public `/api/status`, and page. The status should report the
 expected chain, nonempty `totalSupplyZat`, and `averageBlockSeconds`. Restore
 the backed-up unit and restart the explorer if verification fails.
+
+On 2026-11-27, commit `6fc58b8` was promoted devnet → testnet → mainnet as
+`localhost/catescan:tip-observed-6fc58b8`. All hosts received the same source
+bundle (SHA-256
+`f10c7f89fa8f7c2169dd6030482707244e4f725210b3e0d4197c849e2258d030`).
+Each image passed a separate loopback preview for chain and genesis identity,
+the observed-tip status field, block data, and the updated script. Local and
+public status checks passed after each switch, and all three public scripts
+matched the reviewed SHA-256. On mainnet, the gateway advanced from height
+11,443 during preview to 11,446 at the final public check. The previous units
+and images remain available for rollback.
 
 On 2026-11-27, commit `a7e920c` was promoted devnet → testnet → mainnet as
 `localhost/catescan:block-age-display-a7e920c`. All three hosts received the
