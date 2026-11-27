@@ -36,8 +36,11 @@ export function createApp(options = {}) {
   const networkLabel = expectedChain === 'catecash-mainnet' ? 'mainnet candidate' : expectedChain === 'catecash-testnet' ? 'testnet' : expectedChain === 'catecash-devnet' ? 'devnet' : 'network';
   const nodeSource = options.nodeSource ?? process.env.CATESCAN_NODE_SOURCE ?? 'Local Zebra';
   const fetchImpl = options.fetchImpl ?? fetch;
+  const now = options.now ?? Date.now;
   let verifiedUntil = 0;
   let latestInfo = null;
+  let observedTipHash = null;
+  let tipObservedAt = null;
   const chartCache = new Map();
 
   async function rpc(method, params = []) {
@@ -110,6 +113,10 @@ export function createApp(options = {}) {
         rpc('getblock', [info.bestblockhash, 1]),
         rpc('getnetworksolps', [120, info.blocks]).catch(() => null),
       ]);
+      if (info.bestblockhash !== observedTipHash) {
+        observedTipHash = info.bestblockhash;
+        tipObservedAt = Math.floor(now() / 1000);
+      }
       const sampleBlocks = Math.min(120, Number(info.blocks));
       const earlier = sampleBlocks > 0
         ? await rpc('getblock', [String(info.blocks - sampleBlocks), 1]).catch(() => null)
@@ -121,7 +128,7 @@ export function createApp(options = {}) {
       const pools = Array.isArray(info.valuePools) ? info.valuePools.filter(pool => SHIELDED_POOLS.has(pool?.id)) : [];
       const shieldedPoolBalanceZat = new Set(pools.map(pool => pool.id)).size === SHIELDED_POOLS.size && pools.length === SHIELDED_POOLS.size && pools.every(pool => atomicAmount(pool.chainValueZat) !== null && !pool.chainValueZat.startsWith('-'))
         ? pools.reduce((total, pool) => total + BigInt(pool.chainValueZat), 0n).toString() : null;
-      return { connected: true, chain: info.chain, genesisHash: expectedGenesis, source: nodeSource, height: info.blocks, headers: info.headers, bestBlockHash: info.bestblockhash, latestBlockTime: tip.time, difficulty: tip.difficulty ?? null, networkSolps, totalSupplyZat: typeof supply === 'string' && /^\d+$/.test(supply) ? supply : null, shieldedPoolBalanceZat, averageBlockSeconds, blockTimeSample: averageBlockSeconds === null ? 0 : sampleBlocks, verificationProgress: info.verificationprogress };
+      return { connected: true, chain: info.chain, genesisHash: expectedGenesis, source: nodeSource, height: info.blocks, headers: info.headers, bestBlockHash: info.bestblockhash, latestBlockTime: tip.time, tipObservedAt, difficulty: tip.difficulty ?? null, networkSolps, totalSupplyZat: typeof supply === 'string' && /^\d+$/.test(supply) ? supply : null, shieldedPoolBalanceZat, averageBlockSeconds, blockTimeSample: averageBlockSeconds === null ? 0 : sampleBlocks, verificationProgress: info.verificationprogress };
     }
     await verifyNode();
     if (path === '/api/hashrate') {

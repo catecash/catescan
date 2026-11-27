@@ -9,7 +9,7 @@ const genesis = '6b9c4d783359202111571c123309b2c0511d1bf9036f74dee4921f04e1f0a9c
 const txid = 'a'.repeat(64);
 const blockhash = 'b'.repeat(64);
 
-async function withServer(resolver, run) {
+async function withServer(resolver, run, options = {}) {
   const calls = [];
   const fetchImpl = async (_url, init) => {
     const request = JSON.parse(init.body);
@@ -17,7 +17,7 @@ async function withServer(resolver, run) {
     const result = resolver(request.method, request.params);
     return { ok: true, text: async () => JSON.stringify({ result, error: null }) };
   };
-  const server = createApp({ fetchImpl });
+  const server = createApp({ fetchImpl, ...options });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   try { await run('http://127.0.0.1:' + server.address().port, calls); }
   finally { await new Promise(resolve => server.close(resolve)); }
@@ -64,6 +64,29 @@ test('exposes the latest block time for the next-block countdown', async () => {
     assert.ok(calls.some(call => call.method === 'getnetworksolps' && call.params[0] === 120 && call.params[1] === 2));
     assert.ok(calls.some(call => call.method === 'getblock' && call.params[0] === '0'));
   });
+});
+
+test('tracks when the node reports a new tip independently of block timestamps', async () => {
+  const nextHash = 'c'.repeat(64);
+  let tipHash = blockhash;
+  let now = 1800000100000;
+  const resolver = (method, params) => {
+    if (method === 'getblockchaininfo') return { ...chain(method, params), bestblockhash: tipHash };
+    if (method === 'getblock' && params[0] === nextHash) return { ...chain(method, [blockhash]), hash: nextHash };
+    return chain(method, params);
+  };
+  await withServer(resolver, async base => {
+    const first = await (await fetch(base + '/api/status')).json();
+    assert.equal(first.tipObservedAt, 1800000100);
+    assert.equal(first.latestBlockTime, 1800000000);
+    now += 5000;
+    const unchanged = await (await fetch(base + '/api/status')).json();
+    assert.equal(unchanged.tipObservedAt, first.tipObservedAt);
+    tipHash = nextHash;
+    const updated = await (await fetch(base + '/api/status')).json();
+    assert.equal(updated.tipObservedAt, 1800000105);
+    assert.equal(updated.latestBlockTime, first.latestBlockTime);
+  }, { now: () => now });
 });
 
 test('measures recent block cadence against actual timestamps', async () => {

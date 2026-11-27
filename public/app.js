@@ -20,7 +20,7 @@ const blockTargetSeconds = 25;
 const slowBlockSeconds = 120;
 const networkLabel = document.body.dataset.network || 'network';
 let status = null;
-let latestBlockTime = null;
+let tipObservedAt = null;
 let renderedTip = null;
 let routeVersion = 0;
 let polling = false;
@@ -185,9 +185,9 @@ async function api(path) {
 async function loadStatus() {
   try {
     status = await api('/api/status');
-    latestBlockTime = Number.isFinite(Number(status.latestBlockTime)) && Number(status.latestBlockTime) > 0
-      ? Number(status.latestBlockTime) : null;
-    const waitingForBlock = latestBlockTime !== null && Date.now() / 1000 - latestBlockTime >= slowBlockSeconds;
+    tipObservedAt = Number.isFinite(Number(status.tipObservedAt)) && Number(status.tipObservedAt) > 0
+      ? Number(status.tipObservedAt) : null;
+    const waitingForBlock = tipObservedAt !== null && Date.now() / 1000 - tipObservedAt >= slowBlockSeconds;
     headerStatus.className = waitingForBlock ? 'header-status delayed' : 'header-status online';
     headerStatus.innerHTML = '<span class="status-dot"></span><span>' +
       (waitingForBlock ? 'Node connected · waiting for block' : 'Node connected') + '</span>';
@@ -215,7 +215,7 @@ async function loadStatus() {
     heroNode.textContent = status.source || 'Connected';
   } catch (error) {
     status = null;
-    latestBlockTime = null;
+    tipObservedAt = null;
     headerStatus.className = 'header-status offline';
     headerStatus.innerHTML = '<span class="status-dot"></span><span>Node unavailable</span>';
     heroHeight.textContent = '—';
@@ -238,11 +238,11 @@ function updateBlockCountdown() {
   const indicator = document.getElementById('block-countdown');
   if (!indicator) return;
   indicator.classList.remove('delayed');
-  if (latestBlockTime === null) {
+  if (tipObservedAt === null) {
     indicator.textContent = 'Next block · waiting for node';
     return;
   }
-  const remaining = Math.ceil(latestBlockTime + blockTargetSeconds - Date.now() / 1000);
+  const remaining = Math.ceil(tipObservedAt + blockTargetSeconds - Date.now() / 1000);
   if (remaining > 0) {
     indicator.textContent = 'Next block · T- ' + formatDuration(Math.min(remaining, blockTargetSeconds));
   } else {
@@ -260,14 +260,14 @@ async function renderHome(page, pageSize, version) {
   const data = await api('/api/blocks?page=' + page + '&size=' + pageSize);
   if (version !== routeVersion) return;
   renderedTip = data.tip;
-  const action = '<div class="section-actions"><span class="block-countdown" id="block-countdown" title="25-second block target"></span><label for="page-size">Blocks per page</label><select id="page-size">' +
+  const action = '<div class="section-actions"><span class="block-countdown" id="block-countdown" title="25-second target from when this explorer observed the latest block"></span><label for="page-size">Blocks per page</label><select id="page-size">' +
     pageSizes.map(size => '<option value="' + size + '"' + (size === pageSize ? ' selected' : '') + '>' + size + '</option>').join('') +
     '</select></div>';
   let html = section('LIVE CHAIN DATA', 'Latest blocks', 'The most recent blocks reported by the verified Catecash ' + networkLabel + ' node.', action);
   if (!data.blocks.length) {
     html += empty('No blocks yet', 'The node has not reported any blocks.');
   } else {
-    html += '<div class="panel"><div class="table-wrap"><table class="data-table"><thead><tr><th>Block</th><th>Hash</th><th>Transactions</th><th>Difficulty</th><th>Time</th></tr></thead><tbody>' +
+    html += '<div class="panel"><div class="table-wrap"><table class="data-table"><thead><tr><th>Block</th><th>Hash</th><th>Transactions</th><th>Difficulty</th><th>Block time</th></tr></thead><tbody>' +
       data.blocks.map(block => '<tr><td>' + link('block', block.height, '#' + number(block.height), 'block-height') + '</td><td>' +
       link('block', block.hash, compact(block.hash, 29), 'mono hash-link') + '</td><td>' + number(block.txCount) + '</td><td>' + esc(difficulty(block.difficulty)) + '</td><td aria-live="off" data-block-time="' + esc(block.time) + '" title="' + esc(date(block.time)) + '">' + esc(since(block.time)) + '</td></tr>').join('') +
       '</tbody></table></div><div class="pagination"><button id="newer-button"' + (page === 0 ? ' disabled' : '') + '>Newer</button><span>Page ' + number(page + 1) + '</span><button id="older-button"' + (!data.hasMore ? ' disabled' : '') + '>Older</button></div></div>';
