@@ -66,6 +66,19 @@ test('exposes the latest block time for the next-block countdown', async () => {
   });
 });
 
+test('reports only a matching opt-in worker count and tolerates collector outage', async () => {
+  const participationStatusUrl = 'https://collector.example/v1/status';
+  await withServer(chain, async base => {
+    const status = await (await fetch(base + '/api/status')).json();
+    assert.equal(status.optInActiveWorkers, 3);
+  }, { participationStatusUrl, participationFetch: async () => ({ ok: true,
+    json: async () => ({ network: 'catecash-devnet', active_workers: 3 }) }) });
+  await withServer(chain, async base => {
+    const status = await (await fetch(base + '/api/status')).json();
+    assert.equal(status.optInActiveWorkers, null);
+  }, { participationStatusUrl, participationFetch: async () => { throw Error('offline'); } });
+});
+
 test('tracks when the node reports a new tip independently of block timestamps', async () => {
   const nextHash = 'c'.repeat(64);
   let tipHash = blockhash;

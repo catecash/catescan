@@ -30,6 +30,7 @@ This command uses `~/.ssh/catecash_devnet_ed25519` to establish a loopback-only 
 | `CATESCAN_NODE_SOURCE` | `Local Zebra` | Node label shown in the explorer |
 | `CATESCAN_EXPECTED_CHAIN` | `catecash-devnet` | Exact `getblockchaininfo.chain` value |
 | `CATESCAN_EXPECTED_GENESIS` | devnet genesis | Exact hash returned by `getblockhash(0)` |
+| `CATESCAN_PARTICIPATION_STATUS_URL` | unset | Optional trusted URL for the opt-in collector's read-only `/v1/status` endpoint |
 
 For a future public testnet or mainnet, set the expected chain and genesis to the **published, independently verified** values for that network. Keep the node RPC on loopback or a private network, and put the web server behind TLS and a reverse proxy.
 
@@ -43,6 +44,7 @@ The hosted `scan-devnet.catecash.com` preview reads the isolated devnet chain. T
 - Public shielded action counts, aggregate shielded pool balance, and each transaction's net pool changes. Individual shielded senders, recipients, payment amounts, and memos are not public chain data.
 - Network snapshot with exact issued supply from Zebra's `chainSupply.chainValueZat` (including shielded pools), and mean block interval over up to 120 recent intervals compared with the 25-second target. The supply is unavailable when the node does not report it; the explorer does not infer a cap or estimate issuance from height.
 - Interactive hash rate history with 1H, 1D, 1W, 1M, 6M, 1Y, and all-history views. The smallest sample interval is one minute. `/api/hashrate?range=1d&interval=5m` reads historical `getnetworksolps` estimates from the verified node, limits each response to about 240 samples, and caches it for one minute. Intervals describe sampling cadence, not a time-weighted average; the node estimate uses at most 120 preceding blocks. History before the chain genesis is unavailable.
+- Optional opt-in active-worker count from a separate proof-of-work collector. It counts participating installations with verified work in the last five minutes. It does not count people or non-participating miners; the value is unavailable when the collector is not configured or cannot be reached. The explorer exposes only the aggregate count, never worker IDs.
 
 The explorer displays transparent address balances and total received in **CATE**: 1 CATE = 100,000,000 catemoto. The address API retains exact atomic-unit values as decimal strings, and the browser converts them for display without floating-point rounding. Zebra's inherited RPC and code still use Zcash-derived names for the same integer base unit.
 

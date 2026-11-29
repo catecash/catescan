@@ -36,6 +36,8 @@ export function createApp(options = {}) {
   const expectedGenesis = (options.expectedGenesis ?? process.env.CATESCAN_EXPECTED_GENESIS ?? DEVNET_GENESIS).toLowerCase();
   const networkLabel = expectedChain === 'catecash-mainnet' ? 'mainnet candidate' : expectedChain === 'catecash-testnet' ? 'testnet' : expectedChain === 'catecash-devnet' ? 'devnet' : 'network';
   const nodeSource = options.nodeSource ?? process.env.CATESCAN_NODE_SOURCE ?? 'Local Zebra';
+  const participationStatusUrl = options.participationStatusUrl ?? process.env.CATESCAN_PARTICIPATION_STATUS_URL;
+  const participationFetch = options.participationFetch ?? fetch;
   const fetchImpl = options.fetchImpl ?? fetch;
   const now = options.now ?? Date.now;
   let verifiedUntil = 0;
@@ -93,6 +95,17 @@ export function createApp(options = {}) {
     return info;
   }
 
+  async function optInWorkers() {
+    if (!participationStatusUrl) return null;
+    try {
+      const response = await participationFetch(participationStatusUrl, { signal: AbortSignal.timeout(2000) });
+      if (!response.ok) return null;
+      const report = await response.json();
+      return report?.network === expectedChain && Number.isSafeInteger(report.active_workers) && report.active_workers >= 0
+        ? report.active_workers : null;
+    } catch { return null; }
+  }
+
   function blockSummary(block) {
     return {
       hash: block.hash, height: block.height, time: block.time,
@@ -110,9 +123,10 @@ export function createApp(options = {}) {
       await verifyNode();
       const info = await rpc('getblockchaininfo');
       if (info?.chain !== expectedChain) throw new ApiError(409, 'Connected node is not the configured Catecash network. Check its chain and genesis.');
-      const [tip, networkSolps] = await Promise.all([
+      const [tip, networkSolps, optInActiveWorkers] = await Promise.all([
         rpc('getblock', [info.bestblockhash, 1]),
         rpc('getnetworksolps', [SOLUTION_RATE_WINDOW_BLOCKS, info.blocks]).catch(() => null),
+        optInWorkers(),
       ]);
       if (info.bestblockhash !== observedTipHash) {
         observedTipHash = info.bestblockhash;
@@ -129,7 +143,7 @@ export function createApp(options = {}) {
       const pools = Array.isArray(info.valuePools) ? info.valuePools.filter(pool => SHIELDED_POOLS.has(pool?.id)) : [];
       const shieldedPoolBalanceZat = new Set(pools.map(pool => pool.id)).size === SHIELDED_POOLS.size && pools.length === SHIELDED_POOLS.size && pools.every(pool => atomicAmount(pool.chainValueZat) !== null && !pool.chainValueZat.startsWith('-'))
         ? pools.reduce((total, pool) => total + BigInt(pool.chainValueZat), 0n).toString() : null;
-      return { connected: true, chain: info.chain, genesisHash: expectedGenesis, source: nodeSource, height: info.blocks, headers: info.headers, bestBlockHash: info.bestblockhash, latestBlockTime: tip.time, tipObservedAt, difficulty: tip.difficulty ?? null, networkSolps, totalSupplyZat: typeof supply === 'string' && /^\d+$/.test(supply) ? supply : null, shieldedPoolBalanceZat, averageBlockSeconds, blockTimeSample: averageBlockSeconds === null ? 0 : sampleBlocks, verificationProgress: info.verificationprogress };
+      return { connected: true, chain: info.chain, genesisHash: expectedGenesis, source: nodeSource, height: info.blocks, headers: info.headers, bestBlockHash: info.bestblockhash, latestBlockTime: tip.time, tipObservedAt, difficulty: tip.difficulty ?? null, networkSolps, optInActiveWorkers, totalSupplyZat: typeof supply === 'string' && /^\d+$/.test(supply) ? supply : null, shieldedPoolBalanceZat, averageBlockSeconds, blockTimeSample: averageBlockSeconds === null ? 0 : sampleBlocks, verificationProgress: info.verificationprogress };
     }
     await verifyNode();
     if (path === '/api/hashrate') {

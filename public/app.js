@@ -3,6 +3,7 @@ const headerStatus = document.getElementById('header-status');
 const heroHeight = document.getElementById('hero-height');
 const heroHashRate = document.getElementById('hero-hash-rate');
 const heroDifficulty = document.getElementById('hero-difficulty');
+const heroParticipants = document.getElementById('hero-participants');
 const heroSupply = document.getElementById('hero-supply');
 const heroShielded = document.getElementById('hero-shielded');
 const heroBlockTime = document.getElementById('hero-block-time');
@@ -194,6 +195,7 @@ async function loadStatus() {
     heroHeight.textContent = number(status.height);
     heroHashRate.textContent = hashRate(status.networkSolps);
     heroDifficulty.textContent = difficulty(status.difficulty);
+    heroParticipants.textContent = status.optInActiveWorkers == null ? '—' : number(status.optInActiveWorkers);
     heroSupply.textContent = cate(status.totalSupplyZat) + (status.totalSupplyZat == null ? '' : ' CATE');
     heroShielded.textContent = cate(status.shieldedPoolBalanceZat) + (status.shieldedPoolBalanceZat == null ? '' : ' CATE');
     const average = Number(status.averageBlockSeconds);
@@ -221,6 +223,7 @@ async function loadStatus() {
     heroHeight.textContent = '—';
     heroHashRate.textContent = '—';
     heroDifficulty.textContent = '—';
+    heroParticipants.textContent = '—';
     heroSupply.textContent = '—';
     heroShielded.textContent = '—';
     heroBlockTime.textContent = '—';
