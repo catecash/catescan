@@ -1,5 +1,7 @@
 # CateScan
 
+[Get started with Codex](CODEX.md): installation, credentials, launch, and monitoring.
+
 Explore Catecash blocks, transactions, and public chain activity.
 
 CateScan serves separate Catecash devnet, testnet, and mainnet deployments. It reads the Catecash Zebra JSON-RPC interface and verifies both the reported chain name and genesis hash before serving chain data. Hosted instances run in Podman containers; see the [deployment notes](deploy/README.md) and [mainnet gateway deployment](deploy/mainnet.md).

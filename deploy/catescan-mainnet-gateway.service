@@ -2,7 +2,6 @@
 Description=CateScan Catecash mainnet explorer on the wallet gateway
 After=network-online.target catecash-mainnet-candidate.service
 Wants=network-online.target
-Requires=catecash-mainnet-candidate.service
 
 [Service]
 Type=simple
