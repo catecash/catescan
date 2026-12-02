@@ -35,6 +35,7 @@ export function createApp(options = {}) {
   const expectedGenesis = (options.expectedGenesis ?? process.env.CATESCAN_EXPECTED_GENESIS ?? DEVNET_GENESIS).toLowerCase();
   const networkLabel = expectedChain === 'catecash-mainnet' ? 'mainnet candidate' : expectedChain === 'catecash-testnet' ? 'testnet' : expectedChain === 'catecash-devnet' ? 'devnet' : 'network';
   const nodeSource = options.nodeSource ?? process.env.CATESCAN_NODE_SOURCE ?? 'Local Zebra';
+  const tokenIndexUrl = options.tokenIndexUrl ?? process.env.CATESCAN_TOKEN_INDEX_URL;
   const fetchImpl = options.fetchImpl ?? fetch;
   const now = options.now ?? Date.now;
   let verifiedUntil = 0;
@@ -105,6 +106,19 @@ export function createApp(options = {}) {
   }
 
   async function route(path, query) {
+    const tokenMatch = path.match(/^\/api\/tokens\/([A-Za-z0-9]{20,150})$/);
+    if (tokenMatch && expectedChain === 'catecash-devnet' && tokenIndexUrl) {
+      let response;
+      try { response = await fetchImpl(`${tokenIndexUrl}/balance/${tokenMatch[1]}`, {
+        signal: AbortSignal.timeout(8000),
+      }); }
+      catch { throw new ApiError(503, 'Token indexer is unavailable.'); }
+      if (!response.ok) throw new ApiError(response.status === 400 ? 400 : 503, 'Token balance is unavailable.');
+      const balance = await response.json();
+      if (balance.network !== 'devnet' || balance.address !== tokenMatch[1])
+        throw new ApiError(502, 'Token indexer returned a different account or network.');
+      return balance;
+    }
     if (path === '/api/status') {
       await verifyNode();
       const info = await rpc('getblockchaininfo');

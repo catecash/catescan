@@ -33,7 +33,7 @@ This command uses `~/.ssh/catecash_devnet_ed25519` to establish a loopback-only 
 
 For a future public testnet or mainnet, set the expected chain and genesis to the **published, independently verified** values for that network. Keep the node RPC on loopback or a private network, and put the web server behind TLS and a reverse proxy.
 
-The hosted `scan-devnet.catecash.com` preview reads the isolated devnet chain. The separate [`scan-testnet.catecash.com`](https://scan-testnet.catecash.com) preview reads the hosted testnet chain. Each instance labels its configured network and checks its genesis. See the [devnet](deploy/README.md) and [testnet](deploy/testnet.md) deployment notes.
+The hosted `scan-devnet.catecash.com` preview reads the isolated devnet chain. Its `/api/tokens/ADDRESS` route reads the local CATE-20 indexer and returns transparent token balances. The separate [`scan-testnet.catecash.com`](https://scan-testnet.catecash.com) preview reads the hosted testnet chain. Each instance labels its configured network and checks its genesis. See the [devnet](deploy/README.md) and [testnet](deploy/testnet.md) deployment notes.
 
 ## Current scope
 
