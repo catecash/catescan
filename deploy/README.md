@@ -1,5 +1,10 @@
 # Hosted devnet preview
 
+The devnet explorer image `localhost/catescan:cate20-balances` forwards
+`/api/tokens/ADDRESS` to the CATE-20 indexer on loopback port 18080. The
+indexer runs as a separate Podman service. The previous explorer unit remains
+at `/etc/systemd/system/catescan.service.pre-cate20` for rollback.
+
 ## Container deployment
 
 The hosted devnet, testnet, and mainnet explorer services run the same source release,

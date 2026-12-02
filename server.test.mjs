@@ -48,6 +48,22 @@ test('serves latest blocks from a verified Catecash node', async () => {
   });
 });
 
+test('serves a devnet token balance only for the requested address', async () => {
+  const address = 'yPwSCSeH17rYZHaNjqgcT75BQdTC9YxXoX4';
+  const server = createApp({ expectedChain: 'catecash-devnet',
+    tokenIndexUrl: 'http://127.0.0.1:18080',
+    fetchImpl: async url => ({ ok: true, json: async () => ({ network: 'devnet',
+      address: url.split('/').at(-1), scannedHeight: 29565, tip: 29565,
+      tokens: [{ ticker: 'ctest', amount: '100', decimals: 2 }] }) }) });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const base = 'http://127.0.0.1:' + server.address().port;
+    const response = await fetch(base + '/api/tokens/' + address);
+    assert.equal(response.status, 200);
+    assert.deepEqual((await response.json()).tokens, [{ ticker: 'ctest', amount: '100', decimals: 2 }]);
+  } finally { await new Promise(resolve => server.close(resolve)); }
+});
+
 test('exposes the latest block time for the next-block countdown', async () => {
   await withServer(chain, async (base, calls) => {
     const response = await fetch(base + '/api/status');
